@@ -32,6 +32,15 @@ import tempfile
 from PyPDF2 import PdfReader
 from openai import AzureOpenAI
 import fitz
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    PageBreak
+)
+
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib import colors
 
 # import time
 app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
@@ -4233,3 +4242,419 @@ def convert_pdf_to_png(
     pdf_document.close()
 
     return png_bytes
+
+@app.route(
+    route="GenerateNSPPdf",
+    auth_level=func.AuthLevel.FUNCTION
+)
+def GenerateNSPPdf(
+    req: func.HttpRequest
+) -> func.HttpResponse:
+
+    try:
+
+        nsp_code = req.params.get("nsp")
+
+        if not nsp_code:
+
+            return func.HttpResponse(
+                "Missing nsp parameter",
+                status_code=400
+            )
+
+        result = fetch_sproc_data_json(
+            f"dbo.Retail_NSP_LoadExistingRecord @NSP='{nsp_code}'"
+        )
+
+        if not result.get("data"):
+
+            return func.HttpResponse(
+                "NSP not found",
+                status_code=404
+            )
+
+        row = result["data"][0]
+
+        form_data = json.loads(
+            row["Json_Dump"]
+        )
+
+        pdf_bytes = build_nsp_pdf(
+            form_data
+        )
+
+        return func.HttpResponse(
+            body=pdf_bytes,
+            mimetype="application/pdf",
+            headers={
+                "Content-Disposition":
+                    f'attachment; filename="NSP_{nsp_code}.pdf"'
+            },
+            status_code=200
+        )
+
+    except Exception:
+
+        logging.exception(
+            "GenerateNSPPdf failed"
+        )
+
+        return func.HttpResponse(
+            "Failed to generate PDF",
+            status_code=500
+        )
+
+def build_nsp_pdf(
+    form_data: dict
+) -> bytes:
+
+    buffer = io.BytesIO()
+
+    doc = SimpleDocTemplate(
+        buffer,
+        title=form_data.get(
+            "nspSheetCode",
+            "NSP"
+        )
+    )
+
+    styles = getSampleStyleSheet()
+
+    elements = []
+
+    nsp_ref = form_data.get(
+        "nspSheetCode",
+        ""
+    )
+
+    elements.append(
+        Paragraph(
+            f"NSP Document - {nsp_ref}",
+            styles["Title"]
+        )
+    )
+
+
+    elements.append(
+        Spacer(1, 20)
+    )
+
+        elements.append(
+        Paragraph(
+            "School Information",
+            styles["Heading1"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            f"School: {form_data.get('schoolFullName','')}",
+            styles["BodyText"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            f"URN: {form_data.get('schoolURN','')}",
+            styles["BodyText"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            f"School Type: {form_data.get('schoolType','')}",
+            styles["BodyText"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            f"Supply Type: {form_data.get('supplyType','')}",
+            styles["BodyText"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            f"Contract Type: {form_data.get('contractType','')}",
+            styles["BodyText"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            f"Go Live Date: {form_data.get('requestedGoLive','')}",
+            styles["BodyText"]
+        )
+    )
+
+    elements.append(
+        Spacer(1, 15)
+    )
+
+        elements.append(
+        Paragraph(
+            "Statistics",
+            styles["Heading1"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            f"Total Pupils: {form_data.get('totalPupils','')}",
+            styles["BodyText"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            f"Boys: {form_data.get('expectedGenderBoys','')}%",
+            styles["BodyText"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            f"Girls: {form_data.get('expectedGenderGirls','')}%",
+            styles["BodyText"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            f"School Years: {', '.join(form_data.get('schoolYears',[]))}",
+            styles["BodyText"]
+        )
+    )
+
+    elements.append(
+        Spacer(1,15)
+    )
+
+        elements.append(
+        Paragraph(
+            "Stores",
+            styles["Heading1"]
+        )
+    )
+
+    stores = form_data.get(
+        "selectedStoreDetails",
+        []
+    )
+
+    if stores:
+
+        for store in stores:
+
+            elements.append(
+                Paragraph(
+                    f"{store.get('Store','')} - {store.get('Name','')}",
+                    styles["BodyText"]
+                )
+            )
+
+    else:
+
+        elements.append(
+            Paragraph(
+                "No stores selected",
+                styles["BodyText"]
+            )
+        )
+
+    elements.append(
+        Spacer(1,15)
+    )
+
+        elements.append(
+        Paragraph(
+            "Products",
+            styles["Heading1"]
+        )
+    )
+
+    products = form_data.get(
+        "selectedProducts",
+        []
+    )
+
+    for product in products:
+
+        elements.append(
+            Spacer(1,10)
+        )
+
+        elements.append(
+            Paragraph(
+                product.get(
+                    "productDescription",
+                    ""
+                ),
+                styles["Heading2"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Product Code: {product.get('product','')}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Colour: {product.get('colour','')}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Group: {product.get('productGroup','')}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Years: {', '.join(product.get('years',[]))}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Gender: {product.get('gender','')}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"NSP Type: {product.get('typeOfNSP','')}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Previous Product: {product.get('previousProductCode','')}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Badge: {product.get('badgeCode','')}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Badge Description: {product.get('badgeDescription','')}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Supplier: {product.get('badgeSupplier','')}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Stitch Count: {product.get('badgeStitchCount','')}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"RRP: £{product.get('rrp','')}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Lead Time: {product.get('leadTimeDays','')} days",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Expected Ready Date: {product.get('expectedCompletionDate','')}",
+                styles["BodyText"]
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                f"Go Live Status: {product.get('goLiveStatus','')}",
+                styles["BodyText"]
+            )
+        )
+
+            elements.append(
+        PageBreak()
+    )
+
+    elements.append(
+        Paragraph(
+            "Additional Notes",
+            styles["Heading1"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            "Notes For Merchandising",
+            styles["Heading2"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            form_data.get(
+                "notesForMerchandising",
+                ""
+            ),
+            styles["BodyText"]
+        )
+    )
+
+    elements.append(
+        Spacer(1,20)
+    )
+
+    elements.append(
+        Paragraph(
+            "Notes For CAM",
+            styles["Heading2"]
+        )
+    )
+
+    elements.append(
+        Paragraph(
+            form_data.get(
+                "notesForCAM",
+                ""
+            ),
+            styles["BodyText"]
+        )
+    )
+
+    doc.build(
+        elements
+    )
+
+    pdf_data = buffer.getvalue()
+
+    buffer.close()
+
+    return pdf_data
