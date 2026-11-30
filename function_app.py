@@ -4339,7 +4339,7 @@ def build_nsp_pdf(
         Spacer(1, 20)
     )
 
-        elements.append(
+    elements.append(
         Paragraph(
             "School Information",
             styles["Heading1"]
@@ -4392,7 +4392,7 @@ def build_nsp_pdf(
         Spacer(1, 15)
     )
 
-        elements.append(
+    elements.append(
         Paragraph(
             "Statistics",
             styles["Heading1"]
@@ -4431,7 +4431,7 @@ def build_nsp_pdf(
         Spacer(1,15)
     )
 
-        elements.append(
+    elements.append(
         Paragraph(
             "Stores",
             styles["Heading1"]
@@ -4467,7 +4467,7 @@ def build_nsp_pdf(
         Spacer(1,15)
     )
 
-        elements.append(
+    elements.append(
         Paragraph(
             "Products",
             styles["Heading1"]
@@ -4600,7 +4600,7 @@ def build_nsp_pdf(
             )
         )
 
-            elements.append(
+        elements.append(
         PageBreak()
     )
 
