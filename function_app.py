@@ -2656,14 +2656,21 @@ def NSP_Upload_School_Info(req: func.HttpRequest) -> func.HttpResponse:
 @app.route(route="PowerApps_Upload_FeedBack", auth_level=func.AuthLevel.FUNCTION)
 def PowerApps_Upload_FeedBack(req: func.HttpRequest) -> func.HttpResponse:
 
-    logging.warning()("PowerApps Feedback Upload Triggered")
+    logging.warning(
+        "PowerApps Feedback Upload Triggered"
+    )
 
     try:
 
+        logging.warning(
+            "Attempting req.get_json()"
+        )
 
         payload = req.get_json()
 
-        logging.info(json.dumps(payload, indent=2))
+        logging.warning(
+            "JSON successfully loaded"
+        )
 
         PowerAppReference = payload.get("PowerAppReference")
 
@@ -2715,10 +2722,18 @@ def powerapp_feedback_json_dump(
         PowerAppReference: str,
         json_payload: str
 ):
+
+    logging.warning(
+        "Opening SQL connection"
+    )
     
     conn = get_datalake_connection()
 
     cursor = conn.cursor()
+
+    logging.warning(
+        "Running stored procedure"
+    )
 
     cursor.execute(
         """
@@ -2728,6 +2743,10 @@ def powerapp_feedback_json_dump(
         """,
         PowerAppReference,
         json_payload
+    )
+
+    logging.warning(
+        "Stored procedure completed"
     )
 
     conn.commit()
