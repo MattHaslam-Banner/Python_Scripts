@@ -11,7 +11,7 @@ import azure.functions as func
 from azure.keyvault.secrets import SecretClient
 from azure.storage.blob import BlobServiceClient
 import base64
-from datetime import datetime, timezone, timedelta
+from datetime import UTC, datetime, timezone, timedelta
 from io import StringIO, BytesIO
 import logging
 import os
@@ -445,7 +445,7 @@ def upload_report_to_blob(buffer: BytesIO, filename: str):
             blob_name=filename,
             account_key=storage_account_key,
             permission=BlobSasPermissions(read=True),
-            expiry=datetime.utcnow() + datetime.timedelta(days=7)
+            expiry=datetime.now(UTC) + timedelta(days=7)
         )
 
     except Exception as e:
