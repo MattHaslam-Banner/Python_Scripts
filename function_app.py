@@ -229,7 +229,7 @@ def build_excel(
                 cell.border = black_border  # Apply the border
 
     # Add school name
-    ws['B2'] = f"{school_name} - SWI {datetime.datetime.now().year} Order Form"
+    ws['B2'] = f"{school_name} - SWI {datetime.now().year} Order Form"
     ws['B2'].font = Font(underline='single', bold=True)
     ws['C5'] = account_number
 
@@ -340,7 +340,7 @@ def Line_Reports(req: func.HttpRequest) -> func.HttpResponse:
             fileprefix = row.Report_Name.replace(" ", "_")
             filename = (
                 f"{fileprefix}_"
-                f"{datetime.datetime.now():%Y%m%d_%H%M%S}.csv"
+                f"{datetime.now():%Y%m%d_%H%M%S}.csv"
             )
             sas_url = upload_report_to_blob(
                 buffer=buffer,
@@ -445,7 +445,7 @@ def upload_report_to_blob(buffer: BytesIO, filename: str):
             blob_name=filename,
             account_key=storage_account_key,
             permission=BlobSasPermissions(read=True),
-            expiry=datetime.datetime.utcnow() + datetime.timedelta(days=7)
+            expiry=datetime.utcnow() + datetime.timedelta(days=7)
         )
 
     except Exception as e:
