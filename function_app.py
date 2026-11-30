@@ -2655,7 +2655,11 @@ def NSP_Upload_School_Info(req: func.HttpRequest) -> func.HttpResponse:
 
 @app.route(route="PowerApps_Upload_FeedBack", auth_level=func.AuthLevel.FUNCTION)
 def PowerApps_Upload_FeedBack(req: func.HttpRequest) -> func.HttpResponse:
+
+    logging.warning()("PowerApps Feedback Upload Triggered")
+
     try:
+
 
         payload = req.get_json()
 
