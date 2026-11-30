@@ -2724,7 +2724,7 @@ def powerapp_feedback_json_dump(
         """
         EXEC dbo.PowerApps_Feedback_Insert
             @App=?,
-            @JsonDump=?
+            @Json_Dump=?
         """,
         PowerAppReference,
         json_payload
