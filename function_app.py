@@ -2595,14 +2595,8 @@ def NSP_fetch_options(req: func.HttpRequest) -> func.HttpResponse:
             status_code=500
         )
 
-@app.route(
-    route="NSP_Upload_School_Info",
-    auth_level=func.AuthLevel.FUNCTION
-)
-def NSP_Upload_School_Info(
-    req: func.HttpRequest
-) -> func.HttpResponse:
-
+@app.route(route="NSP_Upload_School_Info", auth_level=func.AuthLevel.FUNCTION)
+def NSP_Upload_School_Info(req: func.HttpRequest) -> func.HttpResponse:
     try:
 
         payload = req.get_json()
@@ -2659,6 +2653,82 @@ def NSP_Upload_School_Info(
             status_code=500
         )
 
+@app.route(route="PowerApps_Upload_FeedBack", auth_level=func.AuthLevel.FUNCTION)
+def PowerApps_Upload_FeedBack(req: func.HttpRequest) -> func.HttpResponse:
+    try:
+
+        payload = req.get_json()
+
+        logging.info(json.dumps(payload, indent=2))
+
+        PowerAppReference = payload.get("PowerAppReference")
+
+        if not PowerAppReference:
+
+            return func.HttpResponse(
+                json.dumps({
+                    "success": False,
+                    "error":
+                        "Missing PowerAppReference"
+                }),
+                mimetype="application/json",
+                status_code=400
+            )
+
+        json_dump = json.dumps(payload)
+
+        powerapp_feedback_json_dump(
+            PowerAppReference,
+            json_dump
+        )
+
+        return func.HttpResponse(
+            json.dumps({
+                "success": True,
+                "message":
+                    f"PowerApp {PowerAppReference} updated"
+            }),
+            mimetype="application/json",
+            status_code=200
+        )
+
+    except Exception as ex:
+
+        logging.exception(
+            "PowerApps Feedback Upload Failed"
+        )
+
+        return func.HttpResponse(
+            json.dumps({
+                "success": False,
+                "error": str(ex)
+            }),
+            mimetype="application/json",
+            status_code=500
+        )
+
+def powerapp_feedback_json_dump(
+        PowerAppReference: str,
+        json_payload: str
+):
+    
+    conn = get_datalake_connection()
+
+    cursor = conn.cursor()
+
+    cursor.execute(
+        """
+        EXEC dbo.PowerApps_Feedback_Insert
+            @App=?,
+            @JsonDump=?
+        """,
+        PowerAppReference,
+        json_payload
+    )
+
+    conn.commit()
+
+    conn.close()
     
 def fetch_view_data_json(view_name: str):
 
