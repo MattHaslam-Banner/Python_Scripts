@@ -14,3 +14,4 @@ sqlalchemy
 openai
 PyPDF2
 PyMuPDF
+reportlab
