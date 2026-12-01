@@ -4737,3 +4737,358 @@ def build_nsp_pdf(form_data: dict) -> bytes:
     buffer.close()
 
     return pdf_bytes
+
+@app.route(
+    route="GenerateNSPExcel",
+    auth_level=func.AuthLevel.FUNCTION
+)
+def GenerateNSPExcel(
+    req: func.HttpRequest
+) -> func.HttpResponse:
+
+    try:
+
+        nsp_code = req.params.get("nsp")
+
+        if not nsp_code:
+            return func.HttpResponse(
+                "Missing nsp parameter",
+                status_code=400
+            )
+
+        result = fetch_sproc_data_json(
+            f"dbo.Retail_NSP_LoadExistingRecord @NSP='{nsp_code}'"
+        )
+
+        if not result.get("data"):
+            return func.HttpResponse(
+                "NSP not found",
+                status_code=404
+            )
+
+        row = result["data"][0]
+
+        form_data = json.loads(
+            row["Json_Dump"]
+        )
+
+        excel_bytes = build_nsp_excel(
+            form_data
+        )
+
+        return func.HttpResponse(
+            body=excel_bytes,
+            mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={
+                "Content-Disposition":
+                    f'attachment; filename="NSP_{nsp_code}.xlsx"'
+            },
+            status_code=200
+        )
+
+    except Exception:
+
+        logging.exception(
+            "GenerateNSPExcel failed"
+        )
+
+        return func.HttpResponse(
+            "Failed to generate Excel",
+            status_code=500
+        )
+
+def build_nsp_excel(
+    form_data: dict
+) -> bytes:
+
+    output = io.BytesIO()
+
+    with pd.ExcelWriter(
+        output,
+        engine="openpyxl"
+    ) as writer:
+
+        #
+        # SUMMARY
+        #
+
+        summary_df = pd.DataFrame([
+            {
+                "NSP Reference":
+                    form_data.get("nspSheetCode"),
+
+                "School":
+                    form_data.get("schoolFullName"),
+
+                "URN":
+                    form_data.get("schoolURN"),
+
+                "School Type":
+                    form_data.get("schoolType"),
+
+                "Supply Type":
+                    form_data.get("supplyType"),
+
+                "Contract Type":
+                    form_data.get("contractType"),
+
+                "Region":
+                    form_data.get("selectedRegion"),
+
+                "Requested Go Live":
+                    form_data.get("requestedGoLive"),
+
+                "Total Pupils":
+                    form_data.get("totalPupils"),
+
+                "Boys %":
+                    form_data.get("expectedGenderBoys"),
+
+                "Girls %":
+                    form_data.get("expectedGenderGirls"),
+
+                "School Years":
+                    ", ".join(
+                        form_data.get("schoolYears") or []
+                    )
+            }
+        ])
+
+        summary_df.to_excel(
+            writer,
+            sheet_name="Summary",
+            index=False
+        )
+
+        #
+        # STORES
+        #
+
+        stores_df = pd.DataFrame(
+            form_data.get(
+                "selectedStoreDetails",
+                []
+            )
+        )
+
+        stores_df.to_excel(
+            writer,
+            sheet_name="Stores",
+            index=False
+        )
+
+        #
+        # PRODUCTS
+        #
+
+        products = (
+            form_data.get(
+                "selectedProducts",
+                []
+            )
+        )
+
+        product_rows = []
+
+        for product in products:
+
+            product_rows.append({
+
+                "Product Group":
+                    product.get("productGroup"),
+
+                "Product Code":
+                    product.get("product"),
+
+                "Description":
+                    product.get("productDescription"),
+
+                "Colour":
+                    product.get("colour"),
+
+                "Gender":
+                    product.get("gender"),
+
+                "NSP Type":
+                    product.get("typeOfNSP"),
+
+                "Previous Product":
+                    product.get("previousProductCode"),
+
+                "Badge Code":
+                    product.get("badgeCode"),
+
+                "Badge Description":
+                    product.get("badgeDescription"),
+
+                "Badge Supplier":
+                    product.get("badgeSupplier"),
+
+                "Badge Stitch Count":
+                    product.get("badgeStitchCount"),
+
+                "RRP":
+                    product.get("rrp"),
+
+                "Lead Time Days":
+                    product.get("leadTimeDays"),
+
+                "Expected Completion":
+                    product.get("expectedCompletionDate"),
+
+                "Go Live Status":
+                    product.get("goLiveStatus"),
+
+                "Years":
+                    ", ".join(
+                        product.get("years", [])
+                    ),
+
+                "Samples":
+                    product.get("samples"),
+
+                "Route":
+                    product.get("route"),
+
+                "Compulsory":
+                    product.get("compulsory"),
+
+                "Conveyor":
+                    product.get("conveyorItem"),
+
+                "Take Back Orders":
+                    product.get("takeBackOrders")
+            })
+
+        products_df = pd.DataFrame(
+            product_rows
+        )
+
+        products_df.to_excel(
+            writer,
+            sheet_name="Products",
+            index=False
+        )
+
+        #
+        # PRODUCT YEARS
+        #
+
+        years_rows = []
+
+        for product in products:
+
+            for year in product.get(
+                "years",
+                []
+            ):
+
+                years_rows.append({
+
+                    "Product Code":
+                        product.get("product"),
+
+                    "Description":
+                        product.get(
+                            "productDescription"
+                        ),
+
+                    "Year":
+                        year
+                })
+
+        pd.DataFrame(
+            years_rows
+        ).to_excel(
+            writer,
+            sheet_name="ProductYears",
+            index=False
+        )
+
+        #
+        # NOTES
+        #
+
+        notes_df = pd.DataFrame([
+            {
+
+                "Notes For Merchandising":
+                    form_data.get(
+                        "notesForMerchandising"
+                    ),
+
+                "Notes For CAM":
+                    form_data.get(
+                        "notesForCAM"
+                    )
+            }
+        ])
+
+        notes_df.to_excel(
+            writer,
+            sheet_name="Notes",
+            index=False
+        )
+
+        #
+        # RAW JSON
+        #
+
+        pd.DataFrame([
+            {
+                "Json":
+                json.dumps(
+                    form_data,
+                    indent=2
+                )
+            }
+        ]).to_excel(
+            writer,
+            sheet_name="RawJson",
+            index=False
+        )
+
+        #
+        # AUTO WIDTH
+        #
+
+        workbook = writer.book
+
+        for sheet in workbook.worksheets:
+
+            for column in sheet.columns:
+
+                max_length = 0
+
+                column_letter = (
+                    column[0].column_letter
+                )
+
+                for cell in column:
+
+                    try:
+
+                        value = str(
+                            cell.value
+                        )
+
+                        if len(value) > max_length:
+
+                            max_length = len(
+                                value
+                            )
+
+                    except:
+
+                        pass
+
+                sheet.column_dimensions[
+                    column_letter
+                ].width = min(
+                    max_length + 2,
+                    50
+                )
+
+    output.seek(0)
+
+    return output.getvalue()
