@@ -32,15 +32,17 @@ import tempfile
 from PyPDF2 import PdfReader
 from openai import AzureOpenAI
 import fitz
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
 from reportlab.platypus import (
     SimpleDocTemplate,
     Paragraph,
     Spacer,
-    PageBreak
+    PageBreak,
+    Table,
+    TableStyle
 )
-
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.lib import colors
 
 # import time
 app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
@@ -4304,36 +4306,117 @@ def GenerateNSPPdf(
             status_code=500
         )
 
-def build_nsp_pdf(
-    form_data: dict
-) -> bytes:
+def build_nsp_pdf(form_data: dict) -> bytes:
 
     buffer = io.BytesIO()
 
     doc = SimpleDocTemplate(
         buffer,
-        title=form_data.get(
-            "nspSheetCode",
-            "NSP"
-        )
+        title=form_data.get("nspSheetCode", "NSP"),
+        leftMargin=15 * mm,
+        rightMargin=15 * mm,
+        topMargin=15 * mm,
+        bottomMargin=15 * mm
     )
 
     styles = getSampleStyleSheet()
 
+    title_style = ParagraphStyle(
+        "TitleStyle",
+        parent=styles["Title"],
+        alignment=TA_CENTER,
+        fontSize=24,
+        textColor=colors.HexColor("#572C85"),
+        spaceAfter=20
+    )
+
+    section_style = ParagraphStyle(
+        "SectionStyle",
+        parent=styles["Heading1"],
+        fontSize=14,
+        textColor=colors.HexColor("#572C85"),
+        spaceBefore=10,
+        spaceAfter=10
+    )
+
+    subsection_style = ParagraphStyle(
+        "SubSectionStyle",
+        parent=styles["Heading2"],
+        textColor=colors.HexColor("#572C85")
+    )
+
     elements = []
 
-    nsp_ref = form_data.get(
-        "nspSheetCode",
-        ""
+    def safe(value):
+        if value is None:
+            return ""
+        return str(value)
+
+    def table_block(rows, col_widths=None):
+
+        table = Table(
+            rows,
+            colWidths=col_widths
+        )
+
+        table.setStyle(
+            TableStyle([
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+
+                ("BACKGROUND",
+                 (0, 0),
+                 (0, -1),
+                 colors.HexColor("#F3F4F6")),
+
+                ("FONTNAME",
+                 (0, 0),
+                 (0, -1),
+                 "Helvetica-Bold"),
+
+                ("VALIGN",
+                 (0, 0),
+                 (-1, -1),
+                 "MIDDLE"),
+
+                ("ROWBACKGROUNDS",
+                 (0, 0),
+                 (-1, -1),
+                 [colors.white,
+                  colors.HexColor("#FAFAFA")]),
+            ])
+        )
+
+        return table
+
+    nsp_ref = safe(
+        form_data.get("nspSheetCode")
+    )
+
+    products = form_data.get(
+        "selectedProducts"
+    ) or []
+
+    stores = form_data.get(
+        "selectedStoreDetails"
+    ) or []
+
+    #
+    # COVER PAGE
+    #
+
+    elements.append(
+        Paragraph(
+            "NEW SCHOOL PRODUCT REQUEST",
+            title_style
+        )
     )
 
     elements.append(
         Paragraph(
-            f"NSP Document - {nsp_ref}",
-            styles["Title"]
+            f"NSP Reference: {nsp_ref}",
+            styles["Heading2"]
         )
     )
-
 
     elements.append(
         Spacer(1, 20)
@@ -4341,51 +4424,32 @@ def build_nsp_pdf(
 
     elements.append(
         Paragraph(
-            "School Information",
-            styles["Heading1"]
+            "School Summary",
+            section_style
         )
     )
 
     elements.append(
-        Paragraph(
-            f"School: {form_data.get('schoolFullName','')}",
-            styles["BodyText"]
-        )
-    )
+        table_block([
+            ["School",
+             safe(form_data.get("schoolFullName"))],
 
-    elements.append(
-        Paragraph(
-            f"URN: {form_data.get('schoolURN','')}",
-            styles["BodyText"]
-        )
-    )
+            ["URN",
+             safe(form_data.get("schoolURN"))],
 
-    elements.append(
-        Paragraph(
-            f"School Type: {form_data.get('schoolType','')}",
-            styles["BodyText"]
-        )
-    )
+            ["School Type",
+             safe(form_data.get("schoolType"))],
 
-    elements.append(
-        Paragraph(
-            f"Supply Type: {form_data.get('supplyType','')}",
-            styles["BodyText"]
-        )
-    )
+            ["Supply Type",
+             safe(form_data.get("supplyType"))],
 
-    elements.append(
-        Paragraph(
-            f"Contract Type: {form_data.get('contractType','')}",
-            styles["BodyText"]
-        )
-    )
+            ["Contract Type",
+             safe(form_data.get("contractType"))],
 
-    elements.append(
-        Paragraph(
-            f"Go Live Date: {form_data.get('requestedGoLive','')}",
-            styles["BodyText"]
-        )
+            ["Requested Go Live",
+             safe(form_data.get("requestedGoLive"))]
+        ],
+        [130, 350])
     )
 
     elements.append(
@@ -4394,220 +4458,238 @@ def build_nsp_pdf(
 
     elements.append(
         Paragraph(
-            "Statistics",
-            styles["Heading1"]
+            "Key Statistics",
+            section_style
         )
     )
+
+    elements.append(
+        table_block([
+            ["Total Pupils",
+             safe(form_data.get("totalPupils"))],
+
+            ["Boys %",
+             safe(form_data.get("expectedGenderBoys"))],
+
+            ["Girls %",
+             safe(form_data.get("expectedGenderGirls"))],
+
+            ["School Years",
+             ", ".join(
+                 form_data.get("schoolYears") or []
+             )],
+
+            ["Store Count",
+             str(len(stores))],
+
+            ["Product Count",
+             str(len(products))]
+        ],
+        [130, 350])
+    )
+
+    elements.append(
+        PageBreak()
+    )
+
+    #
+    # STORES
+    #
 
     elements.append(
         Paragraph(
-            f"Total Pupils: {form_data.get('totalPupils','')}",
-            styles["BodyText"]
+            "Selected Stores",
+            section_style
         )
-    )
-
-    elements.append(
-        Paragraph(
-            f"Boys: {form_data.get('expectedGenderBoys','')}%",
-            styles["BodyText"]
-        )
-    )
-
-    elements.append(
-        Paragraph(
-            f"Girls: {form_data.get('expectedGenderGirls','')}%",
-            styles["BodyText"]
-        )
-    )
-
-    elements.append(
-        Paragraph(
-            f"School Years: {', '.join(form_data.get('schoolYears',[]))}",
-            styles["BodyText"]
-        )
-    )
-
-    elements.append(
-        Spacer(1,15)
-    )
-
-    elements.append(
-        Paragraph(
-            "Stores",
-            styles["Heading1"]
-        )
-    )
-
-    stores = form_data.get(
-        "selectedStoreDetails",
-        []
     )
 
     if stores:
 
+        store_rows = [
+            ["Store Code", "Store Name"]
+        ]
+
         for store in stores:
 
-            elements.append(
-                Paragraph(
-                    f"{store.get('Store','')} - {store.get('Name','')}",
-                    styles["BodyText"]
-                )
-            )
+            store_rows.append([
+                safe(store.get("Store")),
+                safe(store.get("Name"))
+            ])
+
+        stores_table = Table(
+            store_rows,
+            colWidths=[100, 350]
+        )
+
+        stores_table.setStyle(
+            TableStyle([
+                ("GRID",
+                 (0, 0),
+                 (-1, -1),
+                 0.5,
+                 colors.grey),
+
+                ("BACKGROUND",
+                 (0, 0),
+                 (-1, 0),
+                 colors.HexColor("#572C85")),
+
+                ("TEXTCOLOR",
+                 (0, 0),
+                 (-1, 0),
+                 colors.white),
+
+                ("FONTNAME",
+                 (0, 0),
+                 (-1, 0),
+                 "Helvetica-Bold")
+            ])
+        )
+
+        elements.append(stores_table)
 
     else:
 
         elements.append(
             Paragraph(
-                "No stores selected",
+                "No stores selected.",
                 styles["BodyText"]
             )
         )
 
     elements.append(
-        Spacer(1,15)
-    )
-
-    elements.append(
-        Paragraph(
-            "Products",
-            styles["Heading1"]
-        )
-    )
-
-    products = form_data.get(
-        "selectedProducts",
-        []
-    )
-
-    for product in products:
-
-        elements.append(
-            Spacer(1,10)
-        )
-
-        elements.append(
-            Paragraph(
-                product.get(
-                    "productDescription",
-                    ""
-                ),
-                styles["Heading2"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Product Code: {product.get('product','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Colour: {product.get('colour','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Group: {product.get('productGroup','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Years: {', '.join(product.get('years',[]))}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Gender: {product.get('gender','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"NSP Type: {product.get('typeOfNSP','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Previous Product: {product.get('previousProductCode','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Badge: {product.get('badgeCode','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Badge Description: {product.get('badgeDescription','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Supplier: {product.get('badgeSupplier','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Stitch Count: {product.get('badgeStitchCount','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"RRP: £{product.get('rrp','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Lead Time: {product.get('leadTimeDays','')} days",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Expected Ready Date: {product.get('expectedCompletionDate','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
-            Paragraph(
-                f"Go Live Status: {product.get('goLiveStatus','')}",
-                styles["BodyText"]
-            )
-        )
-
-        elements.append(
         PageBreak()
     )
+
+    #
+    # PRODUCTS
+    #
+
+    for index, product in enumerate(products, 1):
+
+        elements.append(
+            Paragraph(
+                f"Product {index}",
+                section_style
+            )
+        )
+
+        elements.append(
+            Paragraph(
+                safe(
+                    product.get("productDescription")
+                ),
+                subsection_style
+            )
+        )
+
+        elements.append(
+            Spacer(1, 8)
+        )
+
+        elements.append(
+            Paragraph(
+                "Product Details",
+                styles["Heading3"]
+            )
+        )
+
+        elements.append(
+            table_block([
+                ["Product Code",
+                 safe(product.get("product"))],
+
+                ["Colour",
+                 safe(product.get("colour"))],
+
+                ["Product Group",
+                 safe(product.get("productGroup"))],
+
+                ["Gender",
+                 safe(product.get("gender"))],
+
+                ["Years",
+                 ", ".join(
+                     product.get("years") or []
+                 )],
+
+                ["NSP Type",
+                 safe(product.get("typeOfNSP"))],
+
+                ["Previous Product",
+                 safe(product.get("previousProductCode"))]
+            ],
+            [130, 350])
+        )
+
+        elements.append(
+            Spacer(1, 10)
+        )
+
+        elements.append(
+            Paragraph(
+                "Embellishment Details",
+                styles["Heading3"]
+            )
+        )
+
+        elements.append(
+            table_block([
+                ["Badge Code",
+                 safe(product.get("badgeCode"))],
+
+                ["Badge Description",
+                 safe(product.get("badgeDescription"))],
+
+                ["Supplier",
+                 safe(product.get("badgeSupplier"))],
+
+                ["Stitch Count",
+                 safe(product.get("badgeStitchCount"))]
+            ],
+            [130, 350])
+        )
+
+        elements.append(
+            Spacer(1, 10)
+        )
+
+        elements.append(
+            Paragraph(
+                "Commercial Information",
+                styles["Heading3"]
+            )
+        )
+
+        elements.append(
+            table_block([
+                ["RRP",
+                 f"£{safe(product.get('rrp'))}"],
+
+                ["Lead Time",
+                 f"{safe(product.get('leadTimeDays'))} Days"],
+
+                ["Expected Ready Date",
+                 safe(product.get("expectedCompletionDate"))],
+
+                ["Go Live Status",
+                 safe(product.get("goLiveStatus"))]
+            ],
+            [130, 350])
+        )
+
+        elements.append(
+            PageBreak()
+        )
+
+    #
+    # NOTES PAGE
+    #
 
     elements.append(
         Paragraph(
             "Additional Notes",
-            styles["Heading1"]
+            section_style
         )
     )
 
@@ -4619,17 +4701,21 @@ def build_nsp_pdf(
     )
 
     elements.append(
-        Paragraph(
-            form_data.get(
-                "notesForMerchandising",
-                ""
-            ),
-            styles["BodyText"]
-        )
+        table_block([
+            [
+                "",
+                safe(
+                    form_data.get(
+                        "notesForMerchandising"
+                    )
+                )
+            ]
+        ],
+        [20, 460])
     )
 
     elements.append(
-        Spacer(1,20)
+        Spacer(1, 20)
     )
 
     elements.append(
@@ -4640,21 +4726,23 @@ def build_nsp_pdf(
     )
 
     elements.append(
-        Paragraph(
-            form_data.get(
-                "notesForCAM",
-                ""
-            ),
-            styles["BodyText"]
-        )
+        table_block([
+            [
+                "",
+                safe(
+                    form_data.get(
+                        "notesForCAM"
+                    )
+                )
+            ]
+        ],
+        [20, 460])
     )
 
-    doc.build(
-        elements
-    )
+    doc.build(elements)
 
-    pdf_data = buffer.getvalue()
+    pdf_bytes = buffer.getvalue()
 
     buffer.close()
 
-    return pdf_data
+    return pdf_bytes
