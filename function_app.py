@@ -33,7 +33,7 @@ from PyPDF2 import PdfReader
 from openai import AzureOpenAI
 import fitz
 from reportlab.lib.enums import TA_CENTER
-from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
     SimpleDocTemplate,
@@ -43,6 +43,7 @@ from reportlab.platypus import (
     Table,
     TableStyle
 )
+from reportlab.lib import colors
 
 # import time
 app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
@@ -4449,7 +4450,7 @@ def build_nsp_pdf(form_data: dict) -> bytes:
             ["Requested Go Live",
              safe(form_data.get("requestedGoLive"))]
         ],
-        [130, 350])
+        [160, 300])
     )
 
     elements.append(
