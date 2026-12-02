@@ -5310,7 +5310,7 @@ def retail_gtmr_lookup(req: func.HttpRequest) -> func.HttpResponse:
             )
             new_id = None
             if result:
-                new_id = result[0]
+                new_id = int(result[0])
             return func.HttpResponse(
                 json.dumps({
                     "success": True,
