@@ -45,6 +45,7 @@ from reportlab.platypus import (
 )
 from reportlab.lib import colors
 
+
 # import time
 app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
 
@@ -3777,9 +3778,6 @@ def upload_file_to_blob(buffer: BytesIO, filename: str, sender: str = None):
         "FileName": filename,
         "SAS_URL": sas_url
     }
-import base64
-import logging
-from io import BytesIO
 
 
 def save_email_attachments_to_blob(
@@ -5092,3 +5090,283 @@ def build_nsp_excel(
     output.seek(0)
 
     return output.getvalue()
+
+
+ALLOWED_LOOKUPS = {
+    "Tier",
+    "Ranged",
+    "SizeGroup",
+    "LogoType",
+    "EmbType",
+    "SupplyType"
+}
+
+ALLOWED_ACTIONS = {
+    "save",
+    "deactivate"
+}
+
+def fetch_sproc_data_json_safe(sproc_name: str,params: tuple = ()):
+    conn = get_datalake_connection()
+    try:
+        cursor = conn.cursor()
+        placeholders = ",".join(["?"] * len(params))
+        sql = f"EXEC {sproc_name}"
+        if placeholders:
+            sql += " " + placeholders
+        cursor.execute(sql, params)
+        columns = [col[0] for col in cursor.description]
+        rows = cursor.fetchall()
+        data = [
+            dict(zip(columns, row))
+            for row in rows
+        ]
+        return {
+            "data": data
+        }
+    except Exception as e:
+        logging.exception("Error fetching data from sproc")
+        return {
+            "data": [],
+            "error": str(e)
+        }
+    finally:
+        conn.close()
+
+def execute_sproc_safe(sproc_name: str, params: tuple = ()):
+    conn = get_datalake_connection()
+    try:
+        cursor = conn.cursor()
+        placeholders = ",".join(["?"] * len(params))
+        sql = f"EXEC {sproc_name}"
+        if placeholders:
+            sql += " " + placeholders
+        cursor.execute(sql, params)
+        row = None
+        try:
+            row = cursor.fetchone()
+        except:
+            pass
+        conn.commit()
+        return row
+    finally:
+        conn.close()
+
+ALLOWED_LOOKUPS = {
+    "Tier",
+    "Ranged",
+    "SizeGroup",
+    "LogoType",
+    "EmbType",
+    "SupplyType"
+}
+
+ALLOWED_ACTIONS = {
+    "save",
+    "deactivate"
+}
+
+@app.route(route="Retail_GTMR_Lookup", methods=["GET", "POST"])
+def retail_gtmr_lookup(req: func.HttpRequest) -> func.HttpResponse:
+    try:
+        ########################################################
+        # GET RECORDS
+        ########################################################
+        if req.method == "GET":
+            lookup_type = req.params.get("lookupType")
+            if lookup_type not in ALLOWED_LOOKUPS:
+                return func.HttpResponse(
+                    json.dumps({
+                        "success": False,
+                        "message": "Invalid lookupType"
+                    }),
+                    mimetype="application/json",
+                    status_code=400
+                )
+            result = fetch_sproc_data_json(
+                "dbo.Retail_GTMR_GetLookup @LookupType=?",
+                (
+                    lookup_type,
+                )
+            )
+            return func.HttpResponse(
+                json.dumps({
+                    "success": True,
+                    "lookupType": lookup_type,
+                    "records": result["data"]
+                }, default=str),
+                mimetype="application/json",
+                status_code=200
+            )
+        ########################################################
+        # POST
+        ########################################################
+        try:
+            body = req.get_json()
+        except ValueError:
+            return func.HttpResponse(
+                json.dumps({
+                    "success": False,
+                    "message": "Invalid JSON"
+                }),
+                mimetype="application/json",
+                status_code=400
+            )
+        
+        action = body.get("action")
+        lookup_type = body.get("lookupType")
+
+        if action not in ALLOWED_ACTIONS:
+            return func.HttpResponse(
+                json.dumps({
+                    "success": False,
+                    "message": "Invalid action"
+                }),
+                mimetype="application/json",
+                status_code=400
+            )
+        
+        if lookup_type not in ALLOWED_LOOKUPS:
+            return func.HttpResponse(
+                json.dumps({
+                    "success": False,
+                    "message": "Invalid lookupType"
+                }),
+                mimetype="application/json",
+                status_code=400
+            )
+
+        ########################################################
+        # SAVE
+        ########################################################
+
+        if action == "save":
+            record_id = body.get("id")
+            description = str(
+                body.get("description", "")
+            ).strip()
+            sort_order = body.get(
+                "sortOrder",
+                1
+            )
+            active = body.get(
+                "active",
+                True
+            )
+            if not description:
+                return func.HttpResponse(
+                    json.dumps({
+                        "success": False,
+                        "message": "Description is required"
+                    }),
+                    mimetype="application/json",
+                    status_code=400
+                )
+            if len(description) > 100:
+                return func.HttpResponse(
+                    json.dumps({
+                        "success": False,
+                        "message": "Description exceeds 100 characters"
+                    }),
+                    mimetype="application/json",
+                    status_code=400
+                )
+            try:
+                sort_order = int(sort_order)
+            except:
+                return func.HttpResponse(
+                    json.dumps({
+                        "success": False,
+                        "message": "SortOrder must be numeric"
+                    }),
+                    mimetype="application/json",
+                    status_code=400
+                )
+
+            result = execute_sproc(
+                """
+                dbo.Retail_GTMR_SaveLookup
+                    @LookupType=?,
+                    @ID=?,
+                    @Description=?,
+                    @SortOrder=?,
+                    @Active=?
+                """,
+                (
+                    lookup_type,
+                    record_id,
+                    description,
+                    sort_order,
+                    active
+                )
+            )
+            new_id = None
+            if result:
+                new_id = result[0]
+            return func.HttpResponse(
+                json.dumps({
+                    "success": True,
+                    "message": "Record saved",
+                    "id": new_id
+                }),
+                mimetype="application/json",
+                status_code=200
+            )
+        ########################################################
+        # DEACTIVATE
+        ########################################################
+
+        if action == "deactivate":
+            record_id = body.get("id")
+            if not record_id:
+                return func.HttpResponse(
+                    json.dumps({
+                        "success": False,
+                        "message": "ID is required"
+                    }),
+                    mimetype="application/json",
+                    status_code=400
+                )
+            execute_sproc(
+                """
+                dbo.Retail_GTMR_DeactivateLookup
+                    @LookupType=?,
+                    @ID=?
+                """,
+                (
+                    lookup_type,
+                    record_id
+                )
+            )
+            return func.HttpResponse(
+                json.dumps({
+                    "success": True,
+                    "message": "Record deactivated"
+                }),
+                mimetype="application/json",
+                status_code=200
+            )
+
+        return func.HttpResponse(
+            json.dumps({
+                "success": False,
+                "message": "Unknown request"
+            }),
+            mimetype="application/json",
+            status_code=400
+        )
+
+    except Exception as ex:
+
+        logging.exception(
+            "Retail_GTMR_Lookup failure"
+        )
+
+        return func.HttpResponse(
+            json.dumps({
+                "success": False,
+                "error": str(ex)
+            }),
+            mimetype="application/json",
+            status_code=500
+        )
