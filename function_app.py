@@ -5106,7 +5106,7 @@ ALLOWED_ACTIONS = {
     "deactivate"
 }
 
-def fetch_sproc_data_json_safe(sproc_name: str,params: tuple = ()):
+def fetch_sproc_data_json_params(sproc_name: str,params: tuple = ()):
     conn = get_datalake_connection()
     try:
         cursor = conn.cursor()
@@ -5133,7 +5133,7 @@ def fetch_sproc_data_json_safe(sproc_name: str,params: tuple = ()):
     finally:
         conn.close()
 
-def execute_sproc_safe(sproc_name: str, params: tuple = ()):
+def execute_sproc_params(sproc_name: str, params: tuple = ()):
     conn = get_datalake_connection()
     try:
         cursor = conn.cursor()
@@ -5183,7 +5183,7 @@ def retail_gtmr_lookup(req: func.HttpRequest) -> func.HttpResponse:
                     mimetype="application/json",
                     status_code=400
                 )
-            result = fetch_sproc_data_json(
+            result = fetch_sproc_data_json_params(
                 "dbo.Retail_GTMR_GetLookup @LookupType=?",
                 (
                     lookup_type,
@@ -5283,7 +5283,7 @@ def retail_gtmr_lookup(req: func.HttpRequest) -> func.HttpResponse:
                     status_code=400
                 )
 
-            result = execute_sproc(
+            result = execute_sproc_params(
                 """
                 dbo.Retail_GTMR_SaveLookup
                     @LookupType=?,
@@ -5327,7 +5327,7 @@ def retail_gtmr_lookup(req: func.HttpRequest) -> func.HttpResponse:
                     mimetype="application/json",
                     status_code=400
                 )
-            execute_sproc(
+            execute_sproc_params(
                 """
                 dbo.Retail_GTMR_DeactivateLookup
                     @LookupType=?,
