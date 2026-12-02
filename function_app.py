@@ -5114,6 +5114,11 @@ def fetch_sproc_data_json_params(sproc_name: str,params: tuple = ()):
         logging.info(f"SQL = {sql}")
         logging.info(f"PARAMS = {params}")
         cursor.execute(sql, params)
+        while cursor.description is None:
+            if not cursor.nextset():
+                break
+        if cursor.description is None:
+            return {"data": []}
         columns = [col[0] for col in cursor.description]
         rows = cursor.fetchall()
         data = [
@@ -5136,16 +5141,20 @@ def execute_sproc_params(sproc_name: str, params: tuple = ()):
     conn = get_datalake_connection()
     try:
         cursor = conn.cursor()
-        placeholders = ",".join(["?"] * len(params))
         sql = f"EXEC {sproc_name}"
-        if placeholders:
-            sql += " " + placeholders
+        logging.info(f"SQL = {sql}")
+        logging.info(f"PARAMS = {params}")
         cursor.execute(sql, params)
         row = None
-        try:
-            row = cursor.fetchone()
-        except:
-            pass
+        while True:
+            if cursor.description is not None:
+                try:
+                    row = cursor.fetchone()
+                except:
+                    row = None
+                break
+            if not cursor.nextset():
+                break
         conn.commit()
         return row
     finally:
