@@ -5166,7 +5166,7 @@ ALLOWED_LOOKUPS = {
     "SizeGroup",
     "LogoType",
     "EmbType",
-    "SupplyType"
+    "ValueType"
 }
 
 ALLOWED_ACTIONS = {
