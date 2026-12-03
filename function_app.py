@@ -542,7 +542,7 @@ def send_URL_email_report(reportLinks: [], emails: str):
 def PO_fetch_PreCheck_view(req: func.HttpRequest) -> func.HttpResponse:
 
     try:
-        result = fetch_view_data_json_for_VBA(f"dbo.Retail_PurchaseOrder_PreCheckView")
+        result = fetch_view_data_json_for_VBA(f"dbo.Retail_Purchase_Order_PreCheckView")
 
         return func.HttpResponse(
             json.dumps(result, default=str),
