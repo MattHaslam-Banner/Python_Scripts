@@ -538,6 +538,23 @@ def send_URL_email_report(reportLinks: [], emails: str):
         )
         raise
 
+@app.route(route="PO_fetch_PreCheck_view", auth_level=func.AuthLevel.FUNCTION)
+def PO_fetch_PreCheck_view(req: func.HttpRequest) -> func.HttpResponse:
+
+    try:
+        result = fetch_view_data_json_for_VBA(f"dbo.Retail_PurchaseOrder_PreCheckView")
+
+        return func.HttpResponse(
+            json.dumps(result, default=str),
+            mimetype="application/json",
+            status_code=200
+        )
+
+    except Exception:
+        return func.HttpResponse(
+            "Internal server error",
+            status_code=500
+        )
 
 @app.route(route="upload_Stock_Take_File_to_blob", auth_level=func.AuthLevel.FUNCTION)
 def upload_Stock_Take_File_To_blob(req: func.HttpRequest) -> func.HttpResponse:
