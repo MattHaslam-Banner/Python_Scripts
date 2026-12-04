@@ -1488,6 +1488,12 @@ def data_upload_to_lake_generic(    req: func.HttpRequest) -> func.HttpResponse:
         schema_name = req.headers.get("x-schema-name")
         truncate_table = req.headers.get("x-truncate_table")
 
+        delete_existing = (
+            req.headers.get("x-truncate_table", "false")
+            .strip()
+            .lower() == "true"
+        )
+
         logging.warning(req.headers)
         logging.warning(f"table_name: {table_name}, schema_name: {schema_name}, truncate_table: {truncate_table}")
 
@@ -1505,7 +1511,7 @@ def data_upload_to_lake_generic(    req: func.HttpRequest) -> func.HttpResponse:
 
         UploadCSVtoLakeCustomTypeSet(
             file_data,
-            truncate_table,
+            delete_existing,
             table_name,
             schema_name
         )
