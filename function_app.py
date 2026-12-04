@@ -1488,6 +1488,7 @@ def data_upload_to_lake_generic(    req: func.HttpRequest) -> func.HttpResponse:
         schema_name = req.headers.get("x-schema-name")
         truncate_table = req.headers.get("x-truncate_table")
 
+        logging.warning(req.headers)
         logging.warning(f"table_name: {table_name}, schema_name: {schema_name}, truncate_table: {truncate_table}")
 
         if not file_data:
