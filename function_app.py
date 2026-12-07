@@ -5458,7 +5458,7 @@ def retail_GeneratePrimaPOCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
                 # AC
                 csv_row[28] = row["TotalQuantity"]
                 # AD
-                csv_row[29] = "9.99"
+                csv_row[29] = row["Price"]
 
                 output_rows.append(csv_row)
             output_df = pd.DataFrame(output_rows)
