@@ -3562,7 +3562,7 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                         "business_name": "",
                         "SQL_search_business_name": "",
                         "delivery_address": "",
-                        invoice_address": "",
+                        "invoice_address": "",
                         "school_name": "",
                         "purchase_order": "",
                         "action_required": "",
@@ -3572,7 +3572,9 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
 
                     
                     for the sql_search_business_name, create a minimal string of just one word to maximise search likelihood and remove any special characters or punctuation.
-                    the purchase_order should be a reference to our (monkhouse / customer) order number, not the supplier order number. These will be 8 characters long and will either begin with 10 or d1. This may be called the customer reference, customer order number, or something similar.
+                    the purchase_order should be a reference to our (monkhouse / customer) order number, not the supplier order number. 
+                    These will be 8 characters long and will either begin with 10 or d1. This may be called the customer reference, customer order number, or something similar.
+                    
                     
                     EMAIL DETAILS
 
@@ -3629,6 +3631,7 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                     within the extracted supplier date, use the format YYYY-MM-DD. If the date is not present in the email, leave it blank.
                     do not include any other information in the date element
 
+                    The supplier product code may be entirely different from the customer product code, in which case always try to use the product description to match the products. If the product description is not present in the order data, leave it blank.
                     Return:
 
                     {{
@@ -3641,11 +3644,12 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                         "original_retail_due_date": "",
 
                         "extracted_supplier_product": "",
+                        "extracted_supplier_product_description": "",
                         "extracted_supplier_colour": "",
                         "extracted_supplier_size": "",
                         "extracted_supplier_cost": "",
                         "extracted_supplier_due_date": "",
-
+                    
                     }}
 
                     Email data:
