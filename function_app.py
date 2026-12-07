@@ -5409,7 +5409,7 @@ def retail_gtmr_lookup(req: func.HttpRequest) -> func.HttpResponse:
 def GeneratePrimaCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
     try:
         result = fetch_sproc_data_json(
-            "EXEC dbo.Retail_PO_GetPendingPrimaUploads"
+            "dbo.Retail_PO_GetPendingPrimaUploads"
         )
         rows = result.get("data", [])
         if not rows:
