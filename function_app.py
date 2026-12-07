@@ -5465,7 +5465,8 @@ def GeneratePrimaCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
             csv_buffer = io.StringIO()
             output_df.to_csv(
                 csv_buffer,
-                index=False
+                index=False,
+                header=False
             )
             blob_name = f"{po_reference}.csv"
             blob_client = ( blob_service_client.get_blob_client(
