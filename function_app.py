@@ -5404,3 +5404,77 @@ def retail_gtmr_lookup(req: func.HttpRequest) -> func.HttpResponse:
             mimetype="application/json",
             status_code=500
         )
+
+@app.route(route="GeneratePrimaCSVFiles", auth_level=func.AuthLevel.FUNCTION)
+def GeneratePrimaCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
+    try:
+        result = fetch_sproc_data_json(
+            "EXEC dbo.Retail_PO_GetPendingPrimaUploads"
+        )
+        rows = result.get("data", [])
+        if not rows:
+            return func.HttpResponse(
+                "No files to generate",
+                status_code=200
+            )
+        df = pd.DataFrame(rows)
+        connection_string = get_secret("bannerreportblobsecret")
+        blob_service_client = (BlobServiceClient.from_connection_string(connection_string))
+        container_name = "retail-purchase-orders"
+        generated_files = []
+
+        for po_reference, group in df.groupby("POReference"):
+            output_rows = []
+            for _, row in group.iterrows():
+                csv_row = {
+                    "A": "I",
+                    "B": "F",
+                    "C": row["POReference"],
+                    "D": "A",
+                    "E": "No",
+                    "F": row["Supplier"],
+                    "L": row["Warehouse"],
+                    "M": "100",
+                    "S": row["CapacityPlannedDate"],
+                    "W": row["ProductCode"],
+                    "Y": row["ProductColour"],
+                    "Z": row["ProductSize"],
+                    "AC": row["TotalQuantity"],
+                    "AD": "9.99"
+                }
+                output_rows.append(csv_row)
+            output_df = pd.DataFrame(output_rows)
+            csv_buffer = io.StringIO()
+            output_df.to_csv(
+                csv_buffer,
+                index=False
+            )
+            blob_name = f"{po_reference}.csv"
+            blob_client = ( blob_service_client.get_blob_client(
+                    container=container_name,
+                    blob=blob_name
+                )
+            )
+            blob_client.upload_blob(
+                csv_buffer.getvalue(),
+                overwrite=True
+            )
+            generated_files.append(blob_name)
+        return func.HttpResponse(
+            json.dumps(
+                {
+                    "files_generated": generated_files
+                }
+            ),
+            mimetype="application/json",
+            status_code=200
+        )
+
+    except Exception:
+        logging.exception(
+            "GeneratePrimaCSVFiles failed"
+        )
+        return func.HttpResponse(
+            "Failed to generate CSV files",
+            status_code=500
+        )
