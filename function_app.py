@@ -5405,8 +5405,8 @@ def retail_gtmr_lookup(req: func.HttpRequest) -> func.HttpResponse:
             status_code=500
         )
 
-@app.route(route="GeneratePrimaCSVFiles", auth_level=func.AuthLevel.FUNCTION)
-def GeneratePrimaCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
+@app.route(route="retail_GeneratePrimaPOCSVFiles", auth_level=func.AuthLevel.FUNCTION)
+def retail_GeneratePrimaPOCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
     try:
         result = fetch_sproc_data_json(
             "dbo.Retail_PO_GetPendingPrimaUploads"
