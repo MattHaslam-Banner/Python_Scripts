@@ -3716,6 +3716,9 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
 
                     Previous order data:
                     {json.dumps(PO_search_data, default=lambda o: o.isoformat())}
+
+                    ATTACHMENT CONTENTS:
+                    {json.dumps(attachment_text)}
                     """
                 }
             ]
