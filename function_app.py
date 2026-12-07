@@ -5426,22 +5426,40 @@ def GeneratePrimaCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
         for po_reference, group in df.groupby("POReference"):
             output_rows = []
             for _, row in group.iterrows():
-                csv_row = {
-                    "A": "I",
-                    "B": "F",
-                    "C": row["POReference"],
-                    "D": "A",
-                    "E": "No",
-                    "F": row["Supplier"],
-                    "L": row["Warehouse"],
-                    "M": "100",
-                    "S": row["CapacityPlannedDate"],
-                    "W": row["ProductCode"],
-                    "Y": row["ProductColour"],
-                    "Z": row["ProductSize"],
-                    "AC": row["TotalQuantity"],
-                    "AD": "9.99"
-                }
+                csv_row = [""] * 30  # A through AD
+                # A
+                csv_row[0] = "I"
+                # B
+                csv_row[1] = "F"
+                # C
+                csv_row[2] = row["POReference"]
+                # D
+                csv_row[3] = "A"
+                # E
+                csv_row[4] = "No"
+                # F
+                csv_row[5] = row["Supplier"]
+                # L
+                csv_row[11] = row["Warehouse"]
+                # M
+                csv_row[12] = "100"
+                # S
+                csv_row[18] = (
+                    row["CapacityPlannedDate"].strftime("%d/%m/%Y")
+                    if pd.notna(row["CapacityPlannedDate"])
+                    else ""
+                )
+                # W
+                csv_row[22] = row["ProductCode"]
+                # Y
+                csv_row[24] = row["ProductColour"]
+                # Z
+                csv_row[25] = row["ProductSize"]
+                # AC
+                csv_row[28] = row["TotalQuantity"]
+                # AD
+                csv_row[29] = "9.99"
+
                 output_rows.append(csv_row)
             output_df = pd.DataFrame(output_rows)
             csv_buffer = io.StringIO()
