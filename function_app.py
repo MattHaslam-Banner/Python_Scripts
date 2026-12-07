@@ -3622,35 +3622,94 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                 {
                     "role": "system",
                     "content": f"""
-                    You are an email processing assistant.
 
-                    Return VALID JSON ONLY.
+                            You are extracting and matching supplier order acknowledgement data against customer purchase order data.
+                            The customer purchase order data is supplied separately and contains:
 
-                    Match the customer products to the provided previous order data. In this stage extracted supplier cost may be called cost or price. extract this at line level
-                    do not invent any values. If a value is not present in the email or previous order data, leave it blank.
-                    within the extracted supplier date, use the format YYYY-MM-DD. If the date is not present in the email, leave it blank.
-                    do not include any other information in the date element
+                            - Original_Retail_item
+                            - original_retail_colour
+                            - original_retail_size
+                            - original_retail_quantity
+                            - original_retail_due_date
+                            The supplier acknowledgement may contain different product codes and descriptions.
+                            Product Matching Rules
+                            Match supplier lines to customer purchase order lines using all available evidence, including:
 
-                    The supplier product code may be entirely different from the customer product code, in which case always try to use the product description to match the products. If the product description is not present in the order data, leave it blank.
-                    Return:
+                            - Size
+                            - Colour
+                            - Quantity
+                            - Product description
+                            - Garment description
+                            - Supplier product code
+                            Do not assume the supplier product code is the same as the customer product code.
+                            The supplier product code should always be extracted exactly as shown on the supplier document.
+                            Examples:
+                            Customer Product: AAAW0904971
+                            Supplier Product: IWP_01137
+                            Both values should be retained.
+                            Supplier Product Extraction
+                            Extract:
+                            extracted_supplier_product
+                            as the supplier's own product code appearing on the acknowledgement.
+                            Examples:
+                            IWP_01137 A12345 BESP001 ABC-9876
+                            Do not populate with the customer product code.
+                            Leave blank if no supplier product code is present.
+                            Supplier Product Description Extraction
+                            Extract:
+                            extracted_supplier_product_description
+                            from the description associated with the supplier product.
+                            Include the full supplier description text.
+                            Example:
+                            50/50 Rib Width 2.5cm T1 Single Stripe V 50/50 V-Neck Mid Navy with Mid Grey Stripe to V - Argoed
+                            Do not shorten or summarise the description.
+                            Supplier Cost Extraction
+                            Extract:
+                            extracted_supplier_cost
+                            using the line-level price associated with the supplier line.
+                            Price may appear as:
 
-                    {{
-                        "extracted_records_reference": "",
-                        "PO_reference": "",
-                        "Original_Retail_item": "",
-                        "original_retail_colour": "",
-                        "original_retail_size": "",
-                        "original_retail_quantity": "",
-                        "original_retail_due_date": "",
+                            - Cost
+                            - Unit Cost
+                            - Unit Price
+                            - Price
+                            - Rate
+                            Only capture the unit price.
+                            Do not extract:
 
-                        "extracted_supplier_product": "",
-                        "extracted_supplier_product_description": "",
-                        "extracted_supplier_colour": "",
-                        "extracted_supplier_size": "",
-                        "extracted_supplier_cost": "",
-                        "extracted_supplier_due_date": "",
-                    
-                    }}
+                            - Line value
+                            - Extended value
+                            - Total value
+                            - Invoice total
+                            - Goods total
+                            - Order total
+                            Example:
+                            Quantity = 36 Price = 13.83 Value = 497.88
+                            Result:
+                            extracted_supplier_cost = 13.83
+                            NOT 497.88
+                            Quantity Extraction
+                            If a supplier line contains a size matrix:
+                            34 CHEST: 12 36 CHEST: 12 38 CHEST: 12
+                            Create separate records for each size.
+                            Example:
+                            Size 34 = Quantity 12
+                            Size 36 = Quantity 12
+                            Size 38 = Quantity 12
+                            Due Date Extraction
+                            Extract only supplier-confirmed delivery or despatch dates.
+                            Return in format:
+                            YYYY-MM-DD
+                            Do not include descriptive text.
+                            Leave blank if no date is provided.
+                            Important Rules
+                            Do not invent product codes. Do not invent descriptions. Do not invent prices. Do not invent colours. Do not invent dates. Do not infer values that do not explicitly appear in the supplier document or customer PO data.
+                            If a value cannot be confidently identified, return an empty string.
+                            Return:
+                            { "extracted_records_reference": "", "PO_reference": "",
+                            "Original_Retail_item": "", "original_retail_colour": "", "original_retail_size": "", "original_retail_quantity": "", "original_retail_due_date": "",
+                            "extracted_supplier_product": "", "extracted_supplier_product_description": "", "extracted_supplier_colour": "", "extracted_supplier_size": "", "extracted_supplier_cost": "", "extracted_supplier_due_date": "" }
+
 
                     Email data:
                     {json.dumps(parsed_result)}
