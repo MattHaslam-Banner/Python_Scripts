@@ -5468,7 +5468,7 @@ def GeneratePrimaCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
                 index=False,
                 header=False
             )
-            blob_name = f"{po_reference}.csv"
+            blob_name = f"PO_upload_{po_reference}.csv"
             blob_client = ( blob_service_client.get_blob_client(
                     container=container_name,
                     blob=blob_name
