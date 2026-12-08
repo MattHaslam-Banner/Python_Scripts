@@ -3594,7 +3594,8 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                         "purchase_order": "",
                         "action_required": "",
                         "priority": "",
-                        "summary": ""
+                        "summary": "",
+                        "MOQ_Information": ""
                     }}
 
                     
@@ -3602,6 +3603,7 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                     the purchase_order should be a reference to our (monkhouse / customer) order number, not the supplier order number. 
                     These will be 8 characters long and will either begin with 10 or d1. This may be called the customer reference, customer order number, or something similar.
                     
+                    if Any information in the email body or the attachments indicates a particular product has an MOQ, please list in the MOQ field
                     
                     EMAIL DETAILS
 
