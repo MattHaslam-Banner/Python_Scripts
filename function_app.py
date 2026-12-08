@@ -1096,6 +1096,33 @@ def Replen_Upload(req: func.HttpRequest) -> func.HttpResponse:
             status_code=500
         )
 
+@app.route(route="Replen_Upload_Banner_platform", auth_level=func.AuthLevel.FUNCTION)
+def Replen_Upload_Banner_platform(req: func.HttpRequest) -> func.HttpResponse:
+
+    try:
+        # Get uploaded file
+        file_data = req.get_body()
+
+        if not file_data:
+            return func.HttpResponse(
+                "No file received",
+                status_code=400
+            )
+
+        UploadCSVtoLake(file_data, True, "Retail_Replen_StoreLevels", "dbo")
+
+        return func.HttpResponse(
+            f"Uploaded {len(file_data)} bytes",
+            status_code=200
+        )
+
+    except Exception as e:
+        logging.exception("Upload failed")
+        return func.HttpResponse(
+            str(e),
+            status_code=500
+        )
+
 def UploadCSVtoLakeBOLive(filedata: bytes, delete_existing: bool, table_name: str, schema: str = "dbo") -> func.HttpResponse:
 
     try:
