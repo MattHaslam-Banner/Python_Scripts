@@ -3705,26 +3705,6 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
         logging.info(
             f"Purchase Orders Found: {purchase_orders}"
         )
-        deduped_rows = []
-
-        for row in PO_search_data["data"]:
-
-            key = (
-                str(row.get("PO_reference")),
-                str(row.get("Original_Retail_item")),
-                str(row.get("original_retail_colour")),
-                str(row.get("original_retail_size"))
-            )
-
-            if key not in seen:
-                seen.add(key)
-                deduped_rows.append(row)
-
-        PO_search_data["data"] = deduped_rows
-
-        logging.info(
-            f"Deduped Orders Found: {purchase_orders}"
-        )
 
         logging.info(
             f"Merged PO rows: {len(PO_search_data['data'])}"
