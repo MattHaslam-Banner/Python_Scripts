@@ -3601,7 +3601,35 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                     
                     for the sql_search_business_name, create a minimal string of just one word to maximise search likelihood and remove any special characters or punctuation.
                     the purchase_order should be a reference to our (monkhouse / customer) order number, not the supplier order number. 
-                    These will be 8 characters long and will either begin with 10 or d1. This may be called the customer reference, customer order number, or something similar.
+                    The purchase_order should be a reference to our (Monkhouse / customer) order number.
+
+                    These references are normally 8 characters long and typically start with:
+                    - D1
+                    - 10
+
+                    IMPORTANT:
+                    Where the supplier in Banner, the confirmation may contain multiple customer purchase orders.
+                    The purchase orders may not be listed in their entirety together but split so d151680/81. This would reference the D151680 and D151681 purchase orders. The AI must be able to identify and return all purchase orders referenced in the confirmation.
+                    Output the purchase orders like:
+
+                    Single PO:
+                    "purchase_order": ["D1516380"]
+
+                    Multiple POs:
+                    "purchase_order": ["D1516380","D1516381"]
+
+                    Do not concatenate multiple purchase orders into a single string.
+
+                    Do not return supplier order numbers.
+
+                    Customer references may appear as:
+                    Customer Ref
+                    Customer Reference
+                    Customer Order No
+                    Customer Order Number
+                    PO Number
+                    Purchase Order
+
                     
                     if Any information in the email body or the attachments indicates a particular product has an MOQ, please list in the MOQ field
                     
@@ -3633,14 +3661,69 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                 "raw_response": ai_result
             }
 
-        purchase_order = parsed_result.get("purchase_order")
-        logging.info(f"{purchase_order}")
+        purchase_orders = parsed_result.get("purchase_order", [])
+
+        if isinstance(purchase_orders, str):
+            purchase_orders = [purchase_orders]
+
+        purchase_orders = [
+            str(po).strip().upper()
+            for po in purchase_orders
+            if po
+        ]
+
+        purchase_orders = list(dict.fromkeys(purchase_orders))
+
+        purchase_orders = purchase_orders[:5]
+
+        logging.info(f"{purchase_orders}")
         likeness_score = 95
 
         logging.info(f"{parsed_result}")
 
-        PO_search_data = fetch_sproc_data_json(
-           f"dbo.[breakneck_retail_purchase_orders] @purchase_order='{purchase_order}'"
+        PO_search_data = {
+            "data": []
+        }
+
+        for po in purchase_orders:
+
+            logging.info(
+                f"Fetching PO data for {po}"
+            )
+
+            result = fetch_sproc_data_json(
+                f"dbo.[breakneck_retail_purchase_orders] @purchase_order='{po}'"
+            )
+
+            if result and result.get("data"):
+                PO_search_data["data"].extend(
+                    result["data"]
+                )
+
+        seen = set()
+        deduped_rows = []
+
+        for row in PO_search_data["data"]:
+
+            key = (
+                str(row.get("PO_reference")),
+                str(row.get("Original_Retail_item")),
+                str(row.get("original_retail_colour")),
+                str(row.get("original_retail_size"))
+            )
+
+            if key not in seen:
+                seen.add(key)
+                deduped_rows.append(row)
+
+        PO_search_data["data"] = deduped_rows
+
+        logging.info(
+            f"Purchase Orders Found: {purchase_orders}"
+        )
+
+        logging.info(
+            f"Merged PO rows: {len(PO_search_data['data'])}"
         )
 
         logging.info(f"Purchase order search result: {PO_search_data}")
@@ -3840,6 +3923,7 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
         )
 
 def upload_file_to_blob(buffer: BytesIO, filename: str, sender: str = None):
+
     """
     Upload attachment to Azure Blob Storage.
     Returns blob metadata for SQL storage.
