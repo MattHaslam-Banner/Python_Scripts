@@ -3701,6 +3701,10 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                 )
 
         seen = set()
+
+        logging.info(
+            f"Purchase Orders Found: {purchase_orders}"
+        )
         deduped_rows = []
 
         for row in PO_search_data["data"]:
@@ -3719,7 +3723,7 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
         PO_search_data["data"] = deduped_rows
 
         logging.info(
-            f"Purchase Orders Found: {purchase_orders}"
+            f"Deduped Orders Found: {purchase_orders}"
         )
 
         logging.info(
