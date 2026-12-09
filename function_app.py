@@ -4150,6 +4150,18 @@ def save_supplier_confirmation_extractions(
     ]
     """
 
+    if isinstance(extraction_rows, dict):
+
+        if "records" in extraction_rows:
+            extraction_rows = extraction_rows["records"]
+        else:
+            extraction_rows = [extraction_rows]
+
+    if not isinstance(extraction_rows, list):
+        raise ValueError(
+            f"Expected list of rows, received {type(extraction_rows)}"
+        )
+
     conn = get_datalake_connection()
     cursor = conn.cursor()
 
