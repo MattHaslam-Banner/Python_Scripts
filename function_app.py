@@ -3734,10 +3734,25 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                             Important Rules
                             Do not invent product codes. Do not invent descriptions. Do not invent prices. Do not invent colours. Do not invent dates. Do not infer values that do not explicitly appear in the supplier document or customer PO data.
                             If a value cannot be confidently identified, return an empty string.
+
+                            the current_supplier_price should be present on the previous order data. Please input that into current supplier price. If not present, leave blank
+
                             Return:
-                            {{ "extracted_records_reference": "", "PO_reference": "",
-                            "Original_Retail_item": "", "original_retail_colour": "", "original_retail_size": "", "original_retail_quantity": "", "original_retail_due_date": "",
-                            "extracted_supplier_product": "", "extracted_supplier_product_description": "", "extracted_supplier_colour": "", "extracted_supplier_size": "", "extracted_supplier_cost": "", "extracted_supplier_due_date": "" }}
+                            {{ "extracted_records_reference": "", 
+                            "PO_reference": "",
+                            "Original_Retail_item": "", 
+                            "original_retail_colour": "", 
+                            "original_retail_size": "", 
+                            "original_retail_quantity": "", 
+                            "original_retail_due_date": "",
+                            "current_supplier_price"    : "",
+                            "extracted_supplier_product": "", 
+                            "extracted_supplier_product_description": "", 
+                            "extracted_supplier_colour": "", 
+                            "extracted_supplier_size": "", 
+                            "extracted_supplier_cost": "", 
+                            "extracted_supplier_due_date": "" 
+                            }}
 
 
                     Email data:
