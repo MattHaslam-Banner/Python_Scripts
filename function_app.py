@@ -3695,6 +3695,10 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                 f"dbo.[breakneck_retail_purchase_orders] @purchase_order='{po}'"
             )
 
+            logging.info(
+                f"PO data for {po}: {result}"
+            )
+
             if result and result.get("data"):
                 PO_search_data["data"].extend(
                     result["data"]
