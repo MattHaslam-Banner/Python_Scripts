@@ -3737,6 +3737,8 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
 
                             the current_supplier_price should be present on the previous order data. Please input that into current supplier price. If not present, leave blank
 
+                            when generating the JSON array below, don't nest the array of products under a key, just return a flat array of objects.
+                            
                             Return:
                             {{ "extracted_records_reference": "", 
                             "PO_reference": "",
