@@ -3646,7 +3646,23 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
             messages=[
                 {
                     "role": "system",
-                    "content": AI_Prompt_1
+                    "content": f"""
+
+                    prompt: {AI_Prompt_1}
+                    
+                    From:
+                    {sender}
+
+                    Subject:
+                    {subject}
+
+                    Body:
+                    {body}
+
+                    ATTACHMENT CONTENTS:
+                    {json.dumps(attachment_text)}
+
+                    """
 
                 }
             ]
