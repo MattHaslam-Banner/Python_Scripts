@@ -3505,6 +3505,8 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
             "dbo.Retail_AI_Prompts_GetActivePrompt @PromptCode='Retail_SupplierConfirmation_Prompt_1'"
         )
 
+        logging.warning(f"prompt_data: {prompt_data}")
+
         AI_Prompt_1 = prompt_data["data"][0]["promptText"] if prompt_data["data"] else ""
         # confirmation_reference = confirmation_reference_data
 
