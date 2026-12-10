@@ -4236,6 +4236,8 @@ def save_supplier_confirmation_file_attachments_in_datalake(
 
     created_date = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
+    logging.warning(f"Saving attachments {attachments} attachment records")
+
     for attachment in attachments:
         cursor.execute(
             insert_sql,
