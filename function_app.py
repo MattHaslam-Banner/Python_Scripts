@@ -3502,7 +3502,7 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
         )
 
         prompt_data = fetch_sproc_data_json(
-            "dbo.Retail_AI_Prompts_GetActivePrompt @PromptCode='Retail_SupplierConfirmation_Prompt_1'"
+            "dbo.Retail_AI_Prompts_GetActivePrompt @PromptCode='RetailSupplierConfirmation_Prompt_1'"
         )
 
         logging.warning(f"prompt_data: {prompt_data}")
