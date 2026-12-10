@@ -3964,63 +3964,43 @@ def save_email_attachments_to_blob(
     attachments: list,
     sender: str
 ) -> list:
-    """
-    Upload all email attachments to blob storage.
 
-    Returns:
-        [
-            {
-                "ContainerName": "...",
-                "BlobPath": "...",
-                "FileName": "..."
-            }
-        ]
-    """
     logging.warning("Saving Emails to Blob Storage")
 
-    saved_files = []
-    logging.warning(f"Attachments: {len(attachments)}")
+    uploaded_files = []
 
     for index, attachment in enumerate(attachments, start=1):
 
-        logging.warning("Saving attachment to Blob Storage")
         try:
 
             filename = attachment.get("fileName")
-            file_extension = os.path.splitext(
-                filename
-            )[1].lower()
-
-            timestamp = datetime.now(timezone.utc).strftime(
-                "%Y%m%d_%H%M%S"
-            )
-
-
 
             if not filename:
                 continue
 
             file_content = attachment.get("contentBase64")
 
-            logging.warning(
-                f"Processing attachment: {filename}"
-            )
-
             if not file_content:
-                logging.warning("Missing filename")
                 continue
 
-            file_bytes = base64.b64decode(
-                file_content
-            )
+            file_bytes = base64.b64decode(file_content)
 
-            logging.warning(
-                f"file_extension={file_extension}"
-            )
+            file_extension = os.path.splitext(
+                filename
+            )[1].lower()
 
+            timestamp = datetime.now(
+                timezone.utc
+            ).strftime("%Y%m%d_%H%M%S")
+
+            #
+            # ZIP PROCESSING
+            #
             if file_extension == ".zip":
 
-                logging.warning(f"Processing ZIP file: {filename}")
+                logging.warning(
+                    f"Processing ZIP: {filename}"
+                )
 
                 zip_path = os.path.join(
                     tempfile.gettempdir(),
@@ -4032,15 +4012,26 @@ def save_email_attachments_to_blob(
 
                 extract_folder = os.path.join(
                     tempfile.gettempdir(),
-                    f"extract_{timestamp}_{index}"
+                    f"extract_{uuid.uuid4().hex}"
                 )
 
-                os.makedirs(extract_folder, exist_ok=True)
+                os.makedirs(
+                    extract_folder,
+                    exist_ok=True
+                )
 
-                with zipfile.ZipFile(zip_path, "r") as zip_ref:
-                    zip_ref.extractall(extract_folder)
+                with zipfile.ZipFile(
+                    zip_path,
+                    "r"
+                ) as zip_ref:
 
-                for root, dirs, files in os.walk(extract_folder):
+                    zip_ref.extractall(
+                        extract_folder
+                    )
+
+                for root, dirs, files in os.walk(
+                    extract_folder
+                ):
 
                     for extracted_file in files:
 
@@ -4049,103 +4040,125 @@ def save_email_attachments_to_blob(
                             extracted_file
                         )
 
+                        with open(
+                            extracted_path,
+                            "rb"
+                        ) as f:
+
+                            extracted_bytes = f.read()
+
                         extracted_ext = os.path.splitext(
                             extracted_file
                         )[1].lower()
 
-                        logging.info(
-                            f"Extracted from ZIP: {extracted_file}"
-                        )
-
-                        with open(extracted_path, "rb") as f:
-                            extracted_bytes = f.read()
-
                         upload_bytes = extracted_bytes
-                        upload_extension = extracted_ext
+                        upload_ext = extracted_ext
 
                         #
-                        # Convert PDFs to PNG
+                        # PDF -> PNG
                         #
                         if extracted_ext == ".pdf":
 
                             try:
 
-                                upload_bytes = convert_pdf_to_png(
-                                    extracted_bytes,
-                                    extracted_file
+                                upload_bytes = (
+                                    convert_pdf_to_png(
+                                        extracted_bytes,
+                                        extracted_file
+                                    )
                                 )
 
-                                upload_extension = ".png"
+                                upload_ext = ".png"
 
-                            except Exception as ex:
+                            except Exception:
 
-                                logging.warning(
-                                    f"Failed PDF conversion "
-                                    f"{extracted_file}: {str(ex)}"
+                                logging.exception(
+                                    f"PDF conversion failed: "
+                                    f"{extracted_file}"
                                 )
 
                                 continue
 
                         blob_filename = (
-                            f"{timestamp}_zip_{index}_"
+                            f"{timestamp}_zip_"
                             f"{uuid.uuid4().hex[:8]}"
-                            f"{upload_extension}"
+                            f"{upload_ext}"
                         )
 
-                        buffer = BytesIO(upload_bytes)
-
                         blob_result = upload_file_to_blob(
-                            buffer=buffer,
+                            buffer=BytesIO(
+                                upload_bytes
+                            ),
                             filename=blob_filename,
                             sender=sender
                         )
 
-                        blob_result["OriginalFileName"] = extracted_file
+                        blob_result[
+                            "OriginalFileName"
+                        ] = extracted_file
 
-                        saved_files.append(blob_result)
+                        uploaded_files.append(
+                            blob_result
+                        )
 
                 continue
 
+            #
+            # STANDARD ATTACHMENT
+            #
+            upload_bytes = file_bytes
+            upload_ext = file_extension
+
             if file_extension == ".pdf":
-                logging.warning("pdf section entered")
+
                 logging.warning(
-                    f"Converting PDF to PNG: {filename}"
+                    f"Converting PDF: {filename}"
                 )
 
-                file_bytes = convert_pdf_to_png(
+                upload_bytes = convert_pdf_to_png(
                     file_bytes,
                     filename
                 )
 
-                file_extension = ".png"
+                upload_ext = ".png"
 
             blob_filename = (
-                f"{timestamp}_attachment_{index}"
-                f"{file_extension}"
+                f"{timestamp}_attachment_"
+                f"{index}"
+                f"{upload_ext}"
             )
 
-            buffer = BytesIO(file_bytes)
-
             blob_result = upload_file_to_blob(
-                buffer=buffer,
+                buffer=BytesIO(upload_bytes),
                 filename=blob_filename,
                 sender=sender
             )
 
-            saved_files.append(blob_result)
+            blob_result[
+                "OriginalFileName"
+            ] = filename
+
+            uploaded_files.append(
+                blob_result
+            )
 
             logging.info(
-                f"Successfully uploaded {filename}"
+                f"Uploaded: {filename}"
             )
 
-        except Exception as ex:
+        except Exception:
 
             logging.exception(
-                f"Failed to upload attachment "
-                f"{attachment.get('name', 'Unknown')}: {str(ex)}"
+                f"Failed attachment: {filename}"
             )
 
-    return saved_files
+    logging.warning(
+        f"Returning uploaded files: "
+        f"{json.dumps(uploaded_files, default=str)}"
+    )
+
+    return uploaded_files
+
 
 def insert_supplier_confirmation_reader(
     extracted_records_reference: str,
