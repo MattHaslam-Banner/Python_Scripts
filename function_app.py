@@ -3508,7 +3508,7 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
         AI_Prompt_1 = prompt_data["data"][0]["promptText"] if prompt_data["data"] else ""
         # confirmation_reference = confirmation_reference_data
 
-        logging.warning.AI_Prompt_1(f"AI Prompt 1: {AI_Prompt_1}")
+        logging.warning(f"AI Prompt 1: {AI_Prompt_1}")
         save_supplier_confirmation_file_attachments_in_datalake(saved_files, confirmation_reference)
 
         # Save attachments
