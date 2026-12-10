@@ -3529,12 +3529,6 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
             with open(file_path, "wb") as f:
                 f.write(file_bytes)
 
-            saved_files.append({
-                "FileName": filename,
-                "Path": file_path,
-                "Size": len(file_bytes),
-            })
-
             # Extract content
             try:
 
