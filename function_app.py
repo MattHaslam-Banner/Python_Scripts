@@ -3556,6 +3556,62 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                             "content": pdf_text
                         }
                     )
+                if file_extension == ".zip":
+
+                    logging.warning(f"Processing ZIP file: {filename}")
+
+                    zip_path = os.path.join(
+                        tempfile.gettempdir(),
+                        f"{timestamp}_{filename}"
+                    )
+
+                    with open(zip_path, "wb") as f:
+                        f.write(file_bytes)
+
+                    extract_folder = os.path.join(
+                        tempfile.gettempdir(),
+                        f"extract_{timestamp}_{index}"
+                    )
+
+                    os.makedirs(extract_folder, exist_ok=True)
+
+                    with zipfile.ZipFile(zip_path, "r") as zip_ref:
+                        zip_ref.extractall(extract_folder)
+
+                    for root, dirs, files in os.walk(extract_folder):
+
+                        for extracted_file in files:
+
+                            extracted_path = os.path.join(
+                                root,
+                                extracted_file
+                            )
+
+                            extracted_ext = os.path.splitext(
+                                extracted_file
+                            )[1].lower()
+
+                            logging.info(
+                                f"Extracted from ZIP: {extracted_file}"
+                            )
+
+                            with open(extracted_path, "rb") as f:
+                                extracted_bytes = f.read()
+
+                            text_content = extract_text_from_file(
+                                extracted_path,
+                                extracted_file
+                            )
+
+                            if text_content:
+
+                                attachment_text.append(
+                                    {
+                                        "filename": extracted_file,
+                                        "content": text_content
+                                    }
+                                )
+                    continue
 
             except Exception as ex:
 
@@ -3910,6 +3966,48 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
             mimetype="application/json",
             status_code=500
         )
+
+def extract_text_from_file(
+    file_path,
+    file_name
+):
+
+    ext = os.path.splitext(
+        file_name
+    )[1].lower()
+
+    if ext == ".pdf":
+
+        reader = PdfReader(file_path)
+
+        return "\n".join(
+            page.extract_text() or ""
+            for page in reader.pages
+        )
+
+    elif ext == ".txt":
+
+        with open(
+            file_path,
+            "r",
+            encoding="utf-8",
+            errors="ignore"
+        ) as f:
+
+            return f.read()
+
+    elif ext == ".csv":
+
+        with open(
+            file_path,
+            "r",
+            encoding="utf-8",
+            errors="ignore"
+        ) as f:
+
+            return f.read()
+
+    return None
 
 def upload_file_to_blob(buffer: BytesIO, filename: str, sender: str = None):
 
