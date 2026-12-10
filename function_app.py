@@ -3556,7 +3556,7 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                             "content": pdf_text
                         }
                     )
-                if file_extension == ".zip":
+                if filename.lower().endswith(".zip"):
 
                     logging.warning(f"Processing ZIP file: {filename}")
 
