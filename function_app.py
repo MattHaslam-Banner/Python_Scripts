@@ -3568,9 +3568,13 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                     with open(zip_path, "wb") as f:
                         f.write(file_bytes)
 
+                    timestamp = datetime.now(timezone.utc).strftime(
+                        "%Y%m%d_%H%M%S"
+                    )
+                        
                     extract_folder = os.path.join(
                         tempfile.gettempdir(),
-                        f"extract_{timestamp}_{index}"
+                        f"extract_{timestamp}_1"
                     )
 
                     os.makedirs(extract_folder, exist_ok=True)
