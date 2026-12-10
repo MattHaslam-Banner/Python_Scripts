@@ -3536,9 +3536,9 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                 f.write(file_bytes)
 
             saved_files.append({
-                "filename": filename,
-                "path": file_path,
-                "size": len(file_bytes)
+                "FileName": filename,
+                "Path": file_path,
+                "Size": len(file_bytes)
             })
 
             # Extract content
@@ -3547,8 +3547,8 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
                 if filename.lower().endswith(".txt"):
                     attachment_text.append(
                         {
-                            "filename": filename,
-                            "content": file_bytes.decode("utf-8", errors="ignore")
+                            "FileName": filename,
+                            "Content": file_bytes.decode("utf-8", errors="ignore")
                         }
                     )
 
@@ -3563,8 +3563,8 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
 
                     attachment_text.append(
                         {
-                            "filename": filename,
-                            "content": pdf_text
+                            "FileName": filename,
+                            "Content": pdf_text
                         }
                     )
                 if filename.lower().endswith(".zip"):
