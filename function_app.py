@@ -3732,6 +3732,18 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
 
         logging.info(f"Purchase order search result: {PO_search_data}")
 
+        prompt_data = fetch_sproc_data_json(
+            "dbo.Retail_AI_Prompts_GetActivePrompt @PromptCode='RetailSupplierConfirmation_Prompt_2'"
+        )
+
+        logging.warning(f"prompt_data: {prompt_data}")
+
+        AI_Prompt_2 = prompt_data["data"][0]["PromptText"] if prompt_data["data"] else ""
+        # confirmation_reference = confirmation_reference_data
+
+        logging.warning(f"AI Prompt 2: {AI_Prompt_2}")
+        save_supplier_confirmation_file_attachments_in_datalake(saved_files, confirmation_reference)
+
         ai_response = client.chat.completions.create(
             model=os.environ["AZURE_OPENAI_DEPLOYMENT"],
             messages=[
