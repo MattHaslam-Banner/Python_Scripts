@@ -3500,8 +3500,15 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
         confirmation_reference = str(
             confirmation_reference_data["data"][0]["extracted_records_reference"]
         )
+
+        prompt_data = fetch_sproc_data_json(
+            "dbo.Retail_AI_Prompts_GetActivePrompt @PromptCode='Retail_SupplierConfirmation_Prompt_1'"
+        )
+
+        AI_Prompt_1 = prompt_data["data"][0]["promptText"] if prompt_data["data"] else ""
         # confirmation_reference = confirmation_reference_data
 
+        logging.warning.AI_Prompt_1(f"AI Prompt 1: {AI_Prompt_1}")
         save_supplier_confirmation_file_attachments_in_datalake(saved_files, confirmation_reference)
 
         # Save attachments
