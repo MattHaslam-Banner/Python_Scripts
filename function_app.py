@@ -2927,9 +2927,9 @@ def email_ingest_ai(req: func.HttpRequest) -> func.HttpResponse:
                 f.write(file_bytes)
 
             saved_files.append({
-                "filename": filename,
-                "path": file_path,
-                "size": len(file_bytes)
+                "FileName": filename,
+                "Path": file_path,
+                "Size": len(file_bytes)
             })
 
             # Extract content
@@ -2938,8 +2938,8 @@ def email_ingest_ai(req: func.HttpRequest) -> func.HttpResponse:
                 if filename.lower().endswith(".txt"):
                     attachment_text.append(
                         {
-                            "filename": filename,
-                            "content": file_bytes.decode("utf-8", errors="ignore")
+                            "FileName": filename,
+                            "Content": file_bytes.decode("utf-8", errors="ignore")
                         }
                     )
 
@@ -2954,8 +2954,8 @@ def email_ingest_ai(req: func.HttpRequest) -> func.HttpResponse:
 
                     attachment_text.append(
                         {
-                            "filename": filename,
-                            "content": pdf_text
+                            "FileName": filename,
+                            "Content": pdf_text
                         }
                     )
 
@@ -3501,6 +3501,8 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
             confirmation_reference_data["data"][0]["extracted_records_reference"]
         )
 
+        save_supplier_confirmation_file_attachments_in_datalake(saved_files, confirmation_reference)
+
         prompt_data = fetch_sproc_data_json(
             "dbo.Retail_AI_Prompts_GetActivePrompt @PromptCode='RetailSupplierConfirmation_Prompt_1'"
         )
@@ -3511,7 +3513,7 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
         # confirmation_reference = confirmation_reference_data
 
         logging.warning(f"AI Prompt 1: {AI_Prompt_1}")
-        save_supplier_confirmation_file_attachments_in_datalake(saved_files, confirmation_reference)
+        
 
         # Save attachments
         saved_files = []
