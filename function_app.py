@@ -2926,12 +2926,6 @@ def email_ingest_ai(req: func.HttpRequest) -> func.HttpResponse:
             with open(file_path, "wb") as f:
                 f.write(file_bytes)
 
-            saved_files.append({
-                "FileName": filename,
-                "Path": file_path,
-                "Size": len(file_bytes)
-            })
-
             # Extract content
             try:
 
@@ -3538,7 +3532,7 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
             saved_files.append({
                 "FileName": filename,
                 "Path": file_path,
-                "Size": len(file_bytes)
+                "Size": len(file_bytes),
             })
 
             # Extract content
@@ -3622,8 +3616,8 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
 
                                 attachment_text.append(
                                     {
-                                        "filename": extracted_file,
-                                        "content": text_content
+                                        "FileName": extracted_file,
+                                        "Content": text_content
                                     }
                                 )
                     continue
