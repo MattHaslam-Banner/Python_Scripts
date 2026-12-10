@@ -3507,7 +3507,7 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
 
         logging.warning(f"prompt_data: {prompt_data}")
 
-        AI_Prompt_1 = prompt_data["data"][0]["promptText"] if prompt_data["data"] else ""
+        AI_Prompt_1 = prompt_data["data"][0]["PromptText"] if prompt_data["data"] else ""
         # confirmation_reference = confirmation_reference_data
 
         logging.warning(f"AI Prompt 1: {AI_Prompt_1}")
