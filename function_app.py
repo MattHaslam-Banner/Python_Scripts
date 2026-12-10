@@ -3735,7 +3735,7 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
 
         purchase_orders = list(dict.fromkeys(purchase_orders))
 
-        purchase_orders = purchase_orders[:5]
+        purchase_orders = purchase_orders[:20]
 
         logging.info(f"{purchase_orders}")
         likeness_score = 95
