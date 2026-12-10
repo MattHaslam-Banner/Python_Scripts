@@ -3871,6 +3871,9 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
 
                             when generating the JSON array below, don't nest the array of products under a key, just return a flat array of objects.
                             
+
+                            The PO Reference should be taken from the previous order data - occasionally the supplier confirmation may reference multiple customer purchase orders (e.g. D151680/81), in which case pair the supplier product lines with the correct customer purchase order line based on the product code, colour, size and quantity. If a supplier product line cannot be confidently matched to a customer purchase order line, leave the PO Reference blank.
+
                             Return:
                             {{ "extracted_records_reference": "", 
                             "PO_reference": "",
