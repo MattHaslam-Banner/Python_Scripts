@@ -44,7 +44,8 @@ from reportlab.platypus import (
     TableStyle
 )
 from reportlab.lib import colors
-
+import zipfile
+import uuid
 
 # import time
 app = func.FunctionApp(http_auth_level=func.AuthLevel.FUNCTION)
@@ -4047,6 +4048,94 @@ def save_email_attachments_to_blob(
             logging.warning(
                 f"file_extension={file_extension}"
             )
+
+            if file_extension == ".zip":
+
+                logging.warning(f"Processing ZIP file: {filename}")
+
+                zip_path = os.path.join(
+                    tempfile.gettempdir(),
+                    f"{timestamp}_{filename}"
+                )
+
+                with open(zip_path, "wb") as f:
+                    f.write(file_bytes)
+
+                extract_folder = os.path.join(
+                    tempfile.gettempdir(),
+                    f"extract_{timestamp}_{index}"
+                )
+
+                os.makedirs(extract_folder, exist_ok=True)
+
+                with zipfile.ZipFile(zip_path, "r") as zip_ref:
+                    zip_ref.extractall(extract_folder)
+
+                for root, dirs, files in os.walk(extract_folder):
+
+                    for extracted_file in files:
+
+                        extracted_path = os.path.join(
+                            root,
+                            extracted_file
+                        )
+
+                        extracted_ext = os.path.splitext(
+                            extracted_file
+                        )[1].lower()
+
+                        logging.info(
+                            f"Extracted from ZIP: {extracted_file}"
+                        )
+
+                        with open(extracted_path, "rb") as f:
+                            extracted_bytes = f.read()
+
+                        upload_bytes = extracted_bytes
+                        upload_extension = extracted_ext
+
+                        #
+                        # Convert PDFs to PNG
+                        #
+                        if extracted_ext == ".pdf":
+
+                            try:
+
+                                upload_bytes = convert_pdf_to_png(
+                                    extracted_bytes,
+                                    extracted_file
+                                )
+
+                                upload_extension = ".png"
+
+                            except Exception as ex:
+
+                                logging.warning(
+                                    f"Failed PDF conversion "
+                                    f"{extracted_file}: {str(ex)}"
+                                )
+
+                                continue
+
+                        blob_filename = (
+                            f"{timestamp}_zip_{index}_"
+                            f"{uuid.uuid4().hex[:8]}"
+                            f"{upload_extension}"
+                        )
+
+                        buffer = BytesIO(upload_bytes)
+
+                        blob_result = upload_file_to_blob(
+                            buffer=buffer,
+                            filename=blob_filename,
+                            sender=sender
+                        )
+
+                        blob_result["OriginalFileName"] = extracted_file
+
+                        saved_files.append(blob_result)
+
+                continue
 
             if file_extension == ".pdf":
                 logging.warning("pdf section entered")
