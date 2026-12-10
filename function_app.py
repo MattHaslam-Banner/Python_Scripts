@@ -3646,78 +3646,8 @@ def Supplier_confirmation_email_reader(req: func.HttpRequest) -> func.HttpRespon
             messages=[
                 {
                     "role": "system",
-                    "content": f"""
-                    You are an email processing assistant.
+                    "content": AI_Prompt_1
 
-                    Return VALID JSON ONLY.
-
-                    Extract:
-
-                    {{
-                        "intent": "",
-                        "customer_name": "",
-                        "business_name": "",
-                        "SQL_search_business_name": "",
-                        "delivery_address": "",
-                        "invoice_address": "",
-                        "school_name": "",
-                        "purchase_order": "",
-                        "action_required": "",
-                        "priority": "",
-                        "summary": "",
-                        "MOQ_Information": ""
-                    }}
-
-                    
-                    for the sql_search_business_name, create a minimal string of just one word to maximise search likelihood and remove any special characters or punctuation.
-                    the purchase_order should be a reference to our (monkhouse / customer) order number, not the supplier order number. 
-                    The purchase_order should be a reference to our (Monkhouse / customer) order number.
-
-                    These references are normally 8 characters long and typically start with:
-                    - D1
-                    - 10
-
-                    IMPORTANT:
-                    Where the supplier in Banner, the confirmation may contain multiple customer purchase orders.
-                    The purchase orders may not be listed in their entirety together but split so d151680/81. This would reference the D151680 and D151681 purchase orders. The AI must be able to identify and return all purchase orders referenced in the confirmation.
-                    Output the purchase orders like:
-
-                    Single PO:
-                    "purchase_order": ["D1516380"]
-
-                    Multiple POs:
-                    "purchase_order": ["D1516380","D1516381"]
-
-                    Do not concatenate multiple purchase orders into a single string.
-
-                    Do not return supplier order numbers.
-
-                    Customer references may appear as:
-                    Customer Ref
-                    Customer Reference
-                    Customer Order No
-                    Customer Order Number
-                    PO Number
-                    Purchase Order
-
-                    
-                    if Any information in the email body or the attachments indicates a particular product has an MOQ, please list in the MOQ field
-                    
-                    EMAIL DETAILS
-
-                    From:
-                    {sender}
-
-                    Subject:
-                    {subject}
-
-                    Body:
-                    {body}
-
-                    ATTACHMENT CONTENTS:
-                    {json.dumps(attachment_text)}
-
-                    """
                 }
             ]
         )
