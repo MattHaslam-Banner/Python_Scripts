@@ -12,6 +12,7 @@ from azure.keyvault.secrets import SecretClient
 from azure.storage.blob import BlobServiceClient
 import base64
 from datetime import UTC, datetime, timezone, timedelta
+from collections import defaultdict
 from io import StringIO, BytesIO
 import logging
 import os
@@ -5762,7 +5763,34 @@ def Retail_MatchBannerOrderData(req: func.HttpRequest) -> func.HttpResponse:
 
         T_Order_data = fetch_view_data_json("dbo.SupplierConfirmation_BanToMonk")
 
-        logging.info(T_Order_data)
+        ##logging.info(T_Order_data)
+
+
+
+        orders = T_Order_data["data"]
+
+        # Group order lines by order number
+        grouped_orders = defaultdict(list)
+
+        for row in orders:
+            grouped_orders[row["Order_Number"]].append(row)
+
+        # Process each unique order
+        for order_number, order_lines in grouped_orders.items():
+
+            customer_reference = order_lines[0]["Customer_Reference"]
+
+            logging.info(f"Processing Order: {order_number}")
+            logging.info(f"Customer Reference: {customer_reference}")
+
+            # All product lines belonging to this order
+            for line in order_lines:
+                product = line["Product"]
+                quantity = line["Order_Qty"]
+
+                logging.info(f"Product: {product}, Qty: {quantity}")
+
+    # Add your order-level processing here
 
 
         # prompt_data = fetch_sproc_data_json(
