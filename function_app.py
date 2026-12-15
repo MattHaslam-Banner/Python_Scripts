@@ -5754,3 +5754,231 @@ def retail_GeneratePrimaPOCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
             "Failed to generate CSV files",
             status_code=500
         )
+
+@app.route(route="Retail_MatchBannerOrderData", auth_level=func.AuthLevel.FUNCTION)
+def Retail_MatchBannerOrderData(req: func.HttpRequest) -> func.HttpResponse:
+
+    # try:
+
+        T_Order_data = fetch_view_data_json("dbo.SupplierConfirmation_BanToMonk")
+
+        logging.info(T_Order_data)
+
+
+        # prompt_data = fetch_sproc_data_json(
+        #     "dbo.Retail_AI_Prompts_GetActivePrompt @PromptCode='RetailSupplierConfirmation_Prompt_1'"
+        # )
+
+        # logging.warning(f"prompt_data: {prompt_data}")
+
+        # AI_Prompt_1 = prompt_data["data"][0]["PromptText"] if prompt_data["data"] else ""
+        # # confirmation_reference = confirmation_reference_data
+
+        # logging.warning(f"AI Prompt 1: {AI_Prompt_1}")
+        
+        # # Save attachments
+        # saved_files = []
+        # attachment_text = []
+
+
+        # # Azure OpenAI / Foundry Client
+        # client = AzureOpenAI(
+        #     api_key=os.environ["AZURE_OPENAI_KEY"],
+        #     api_version="2024-10-21",
+        #     azure_endpoint=os.environ["AZURE_OPENAI_ENDPOINT"]
+        # )
+
+        # ai_response = client.chat.completions.create(
+        #     model=os.environ["AZURE_OPENAI_DEPLOYMENT"],
+        #     messages=[
+        #         {
+        #             "role": "system",
+        #             "content": f"""
+
+        #             prompt: {AI_Prompt_1}
+                    
+        #             From:
+        #             {sender}
+
+        #             Subject:
+        #             {subject}
+
+        #             Body:
+        #             {body}
+
+        #             ATTACHMENT CONTENTS:
+        #             {json.dumps(attachment_text)}
+
+        #             """
+
+        #         }
+        #     ]
+        # )
+
+        # ai_result = ai_response.choices[0].message.content
+
+        # try:
+        #     parsed_result = json.loads(ai_result)
+        # except Exception:
+        #     parsed_result = {
+        #         "raw_response": ai_result
+        #     }
+
+        # purchase_orders = parsed_result.get("purchase_order", [])
+
+        # if isinstance(purchase_orders, str):
+        #     purchase_orders = [purchase_orders]
+
+        # purchase_orders = [
+        #     str(po).strip().upper()
+        #     for po in purchase_orders
+        #     if po
+        # ]
+
+        # purchase_orders = list(dict.fromkeys(purchase_orders))
+
+        # purchase_orders = purchase_orders[:30]
+
+        # logging.info(f"{purchase_orders}")
+        # likeness_score = 95
+
+        # logging.info(f"{parsed_result}")
+
+        # PO_search_data = {
+        #     "data": []
+        # }
+
+        # for po in purchase_orders:
+
+        #     logging.info(
+        #         f"Fetching PO data for {po}"
+        #     )
+
+        #     result = fetch_sproc_data_json(
+        #         f"dbo.[breakneck_retail_purchase_orders] @purchase_order='{po}'"
+        #     )
+
+        #     logging.info(
+        #         f"PO data for {po}: {result}"
+        #     )
+
+        #     if result and result.get("data"):
+        #         PO_search_data["data"].extend(
+        #             result["data"]
+        #         )
+
+        # seen = set()
+
+        # logging.info(
+        #     f"Purchase Orders Found: {purchase_orders}"
+        # )
+
+        # logging.info(
+        #     f"Merged PO rows: {len(PO_search_data['data'])}"
+        # )
+
+        # logging.info(f"Purchase order search result: {PO_search_data}")
+
+        # prompt_data = fetch_sproc_data_json(
+        #     "dbo.Retail_AI_Prompts_GetActivePrompt @PromptCode='RetailSupplierConfirmation_Prompt_2'"
+        # )
+
+        # logging.warning(f"prompt_data: {prompt_data}")
+
+        # AI_Prompt_2 = prompt_data["data"][0]["PromptText"] if prompt_data["data"] else ""
+        # # confirmation_reference = confirmation_reference_data
+
+        # logging.warning(f"AI Prompt 2: {AI_Prompt_2}")
+        # save_supplier_confirmation_file_attachments_in_datalake(saved_files, confirmation_reference)
+
+        # ai_response = client.chat.completions.create(
+        #     model=os.environ["AZURE_OPENAI_DEPLOYMENT"],
+        #     messages=[
+        #         {
+        #             "role": "system",
+        #             "content": f"""
+
+        #             Prompt: 
+        #             {AI_Prompt_2}
+
+        #             Email data:
+        #             {json.dumps(parsed_result)}
+
+        #             Previous order data:
+        #             {json.dumps(PO_search_data, default=lambda o: o.isoformat())}
+
+        #             ATTACHMENT CONTENTS:
+        #             {json.dumps(attachment_text)}
+        #             """
+        #         }
+        #     ]
+        # )
+
+        # ai_result_2 = ai_response.choices[0].message.content
+
+        # try:
+        #     parsed_result_2 = json.loads(ai_result_2)
+        # except Exception:
+        #     parsed_result_2 = {
+        #         "raw_response": ai_result_2
+        #     }
+
+        # logging.info(f"AI result 2: {parsed_result_2}")
+
+        # save_supplier_confirmation_extractions(
+        #     parsed_result_2,
+        #    confirmation_reference
+        # )
+
+        # reader_id = insert_supplier_confirmation_reader(
+        #     extracted_records_reference=str(confirmation_reference),
+        #     sender=sender,
+        #     subject=subject,
+        #     body=body,
+        #     attachment_count=len(attachments),
+        #     ai_response_1=json.dumps(parsed_result, default=str),
+        #     ai_response_2=json.dumps(parsed_result_2, default=str),
+        #     contains_exceptions=False,
+        #     manual_confirmation=False
+        # )
+
+        # logging.info(
+        #     f"Supplier confirmation reader record created: {reader_id}"
+        # )
+
+
+        # logging.info(f"extracted matches: {parsed_result_2}")
+
+        return func.HttpResponse(
+            # json.dumps(
+            #     {
+            #         "success": True,
+            #         "email": {
+            #             "sender": sender,
+            #             "subject": subject,
+            #             "attachment_count": len(saved_files)
+            #         },
+            #         "attachments": saved_files,
+            #         "ai_result": parsed_result_2
+            #     },
+            #     default=str
+            # ),
+            mimetype="application/json",
+            status_code=200
+        )
+
+    # except Exception as ex:
+
+        # logging.exception("Email processing failed")
+
+        # return func.HttpResponse(
+        #     json.dumps(
+        #         {
+        #             "success": False,
+        #             "error": str(ex),
+        #             "error_type": type(ex).__name__
+        #         }
+        #     ),
+        #     mimetype="application/json",
+        #     status_code=500
+        # )
