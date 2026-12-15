@@ -4316,11 +4316,12 @@ def save_supplier_confirmation_extractions(
             extracted_supplier_product,
             extracted_supplier_colour,
             extracted_supplier_size,
-            extracted_supplier_cost
+            extracted_supplier_cost,
+            supplier_order_reference
         )
         VALUES
         (
-            ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+            ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
         )
     """
 
@@ -4340,7 +4341,8 @@ def save_supplier_confirmation_extractions(
             row.get("extracted_supplier_product"),
             row.get("extracted_supplier_colour"),
             row.get("extracted_supplier_size"),
-            row.get("extracted_supplier_cost")
+            row.get("extracted_supplier_cost"),
+            row.get("supplier_order_Reference")
         )
 
     conn.commit() 
