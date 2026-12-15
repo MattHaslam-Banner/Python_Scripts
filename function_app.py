@@ -5763,7 +5763,7 @@ def Retail_MatchBannerOrderData(req: func.HttpRequest) -> func.HttpResponse:
 
         T_Order_data = fetch_view_data_json("dbo.SupplierConfirmation_BanToMonk")
 
-        ##logging.info(T_Order_data)
+        logging.info(T_Order_data)
 
         orders = T_Order_data["data"]
 
