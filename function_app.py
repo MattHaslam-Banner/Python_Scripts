@@ -5777,7 +5777,7 @@ def Retail_MatchBannerOrderData(req: func.HttpRequest) -> func.HttpResponse:
         for order_number, order_lines in grouped_orders.items():
 
             customer_reference = order_lines[0]["Customer_Reference"]
-            supplier_order_reference = order_lines[0]["order_number"]
+            supplier_order_reference = order_lines[0]["Order_Number"]
 
             logging.info(f"Processing Order: {order_number}")
             logging.info(f"Customer Reference: {customer_reference}")
