@@ -5777,6 +5777,7 @@ def Retail_MatchBannerOrderData(req: func.HttpRequest) -> func.HttpResponse:
         for order_number, order_lines in grouped_orders.items():
 
             customer_reference = order_lines[0]["Customer_Reference"]
+            supplier_order_reference = order_lines[0]["order_number"]
 
             logging.info(f"Processing Order: {order_number}")
             logging.info(f"Customer Reference: {customer_reference}")
@@ -5788,7 +5789,6 @@ def Retail_MatchBannerOrderData(req: func.HttpRequest) -> func.HttpResponse:
 
             AI_Prompt_1 = prompt_data["data"][0]["PromptText"] if prompt_data["data"] else ""
             
-
             logging.warning(f"AI Prompt 1: {AI_Prompt_1}")
             
             # Azure OpenAI / Foundry Client
@@ -5808,6 +5808,8 @@ def Retail_MatchBannerOrderData(req: func.HttpRequest) -> func.HttpResponse:
                         prompt: {AI_Prompt_1}
                         Order data:
                         {json.dumps(order_lines, default=lambda o: o.isoformat())}
+
+                        supplier_order_reference: {supplier_order_reference}
 
                         """
 
@@ -5880,7 +5882,7 @@ def Retail_MatchBannerOrderData(req: func.HttpRequest) -> func.HttpResponse:
             logging.info(f"Purchase order search result: {PO_search_data}")
 
             prompt_data = fetch_sproc_data_json(
-                "dbo.Retail_AI_Prompts_GetActivePrompt @PromptCode='RetailSupplierConfirmation_Prompt_2'"
+                "dbo.Retail_AI_Prompts_GetActivePrompt @PromptCode='RetailWholesalePOSOMatch_Prompt_2'"
             )
 
             logging.warning(f"prompt_data: {prompt_data}")
