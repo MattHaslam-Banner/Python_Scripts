@@ -842,7 +842,7 @@ def UploadCSVtoLakeCustomTypeSet(file_data: bytes, delete_existing: bool, table_
 
     engine = create_engine(
         f"mssql+pyodbc:///?odbc_connect={params}",
-        fast_executemany=True
+        fast_executemany=False
     )
 
     # Optional truncate
