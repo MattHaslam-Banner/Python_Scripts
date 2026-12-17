@@ -922,16 +922,95 @@ def UploadCSVtoLakeCustomTypeSet(file_data: bytes, delete_existing: bool, table_
         else:
             df[col] = df[col].astype(str)
 
-    print(df.dtypes)
+    logging.info("DataFrame types:\n%s", df.dtypes.to_string())
 
-    df.to_sql(
-        table_name,
-        engine,
-        schema=schema,
-        if_exists="append",
-        index=False,
-        method=None
-    )
+    # Attempt the normal bulk upload first
+    try:
+        with engine.begin() as conn:
+            df.to_sql(
+                table_name,
+                conn,
+                schema=schema,
+                if_exists="append",
+                index=False,
+                method=None
+            )
+
+        logging.info(
+            "Successfully uploaded %s rows to %s.%s",
+            len(df), schema, table_name
+        )
+
+    except Exception:
+        logging.exception(
+            "Bulk upload failed. Starting row-level diagnostics."
+        )
+
+        # Use a separate connection and explicitly roll back
+        # every diagnostic insert.
+        with engine.connect() as conn:
+            trans = conn.begin()
+
+            try:
+                for index, row in df.iterrows():
+
+                    row_df = df.iloc[[index]].copy()
+
+                    try:
+                        # Savepoint allows us to continue testing
+                        # after a failed individual insert.
+                        savepoint = conn.begin_nested()
+
+                        try:
+                            row_df.to_sql(
+                                table_name,
+                                conn,
+                                schema=schema,
+                                if_exists="append",
+                                index=False,
+                                method=None
+                            )
+                            savepoint.commit()
+
+                        except Exception:
+                            savepoint.rollback()
+                            raise
+
+                    except Exception as row_error:
+                        # CSV row 1 = headers
+                        # CSV row 2 = data types
+                        # CSV row 3 = first data row
+                        csv_line = index + 3
+
+                        logging.error(
+                            "FAILED CSV LINE: %s | DataFrame index: %s",
+                            csv_line, index
+                        )
+
+                        logging.error(
+                            "ROW VALUES: %s",
+                            row.to_dict()
+                        )
+
+                        logging.error(
+                            "ROW PYTHON TYPES: %s",
+                            {
+                                col: type(value).__name__
+                                for col, value in row.items()
+                            }
+                        )
+
+                        logging.error(
+                            "SQL ERROR: %s",
+                            str(row_error)
+                        )
+
+            finally:
+                # Roll back ALL diagnostic inserts
+                trans.rollback()
+
+        # Preserve the original bulk-upload error
+        raise
 
 
 @app.route(route="PO_Upload_1a_upload_staging_test", auth_level=func.AuthLevel.FUNCTION)
