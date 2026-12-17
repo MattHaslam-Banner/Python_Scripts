@@ -922,6 +922,26 @@ def UploadCSVtoLakeCustomTypeSet(file_data: bytes, delete_existing: bool, table_
         else:
             df[col] = df[col].astype(str)
 
+    if "Price" in df.columns:
+        # Convert empty strings to NULL
+        df["Price"] = df["Price"].replace(
+            r"^\s*$",
+            None,
+            regex=True
+        )
+
+        # Convert valid prices to numeric
+        df["Price"] = pd.to_numeric(
+            df["Price"],
+            errors="coerce"
+        )
+
+        # Convert NaN to Python None for SQL NULL
+        df["Price"] = df["Price"].astype(object).where(
+            pd.notna(df["Price"]),
+            None
+        )
+
     logging.info("DataFrame types:\n%s", df.dtypes.to_string())
 
     # Attempt the normal bulk upload first
