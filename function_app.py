@@ -5764,41 +5764,154 @@ def retail_gtmr_lookup(req: func.HttpRequest) -> func.HttpResponse:
             status_code=500
         )
 
+def fetch_sproc_data_json_V2(sproc_name: str):
 
-@app.route(route="Retail_trigger_POBatchProcess", auth_level=func.AuthLevel.FUNCTION)
+    conn = None
+    cursor = None
+
+    try:
+        conn = get_datalake_connection()
+        cursor = conn.cursor()
+
+        logging.warning(f"Executing stored procedure: {sproc_name}")
+
+        cursor.execute(f"EXEC {sproc_name}")
+
+        data = []
+
+        # Find the first result set containing columns
+        while True:
+
+            if cursor.description is not None:
+
+                columns = [
+                    col[0]
+                    for col in cursor.description
+                ]
+
+                rows = cursor.fetchall()
+
+                data = [
+                    dict(zip(columns, row))
+                    for row in rows
+                ]
+
+                break
+
+            # Move to the next SQL result set
+            if not cursor.nextset():
+                break
+
+        conn.commit()
+
+        logging.warning(
+            f"Stored procedure completed: {sproc_name}"
+        )
+
+        return {
+            "success": True,
+            "data": data
+        }
+
+    except Exception as e:
+
+        logging.exception(
+            f"Error executing stored procedure: {sproc_name}"
+        )
+
+        if conn:
+            conn.rollback()
+
+        return {
+            "success": False,
+            "data": [],
+            "error": str(e)
+        }
+
+    finally:
+
+        if cursor:
+            cursor.close()
+
+        if conn:
+            conn.close()
+
+
+
+@app.route(
+    route="Retail_trigger_POBatchProcess",
+    auth_level=func.AuthLevel.FUNCTION
+)
 def Retail_trigger_POBatchProcess(req: func.HttpRequest) -> func.HttpResponse:
-    logging.warning("triggered sproc")
+
+    logging.warning("Starting Purchase Order Batch Process")
+
+    sprocs = [
+        "dbo.Retail_PO_ValidateStaging",
+        "dbo.Retail_PO_UpdateRequestedForDateConv",
+        "dbo.Retail_PO_GenerateReferences",
+        "dbo.Retail_PO_CalculateCapacityPlan_Batch",
+        "dbo.Retail_PO_GeneratePrimaUpload"
+    ]
+
+    results = []
+
     try:
 
+        for sproc in sprocs:
 
-        result1 = fetch_sproc_data_json("dbo.Retail_PO_ValidateStaging")
-        logging.warning(f"result1: {result1}")
-        result2 = fetch_sproc_data_json("dbo.Retail_PO_UpdateRequestedForDateConv")
-        logging.warning(f"result2: {result2}")  
-        result3 = fetch_sproc_data_json("dbo.Retail_PO_GenerateReferences")
-        logging.warning(f"result3: {result3}")
-        result4 = fetch_sproc_data_json("dbo.Retail_PO_CalculateCapacityPlan_Batch")
-        logging.warning(f"result4: {result4}")
-        result5 = fetch_sproc_data_json("dbo.Retail_PO_GeneratePrimaUpload")
-        logging.warning(f"result5: {result5}")
-  
+            logging.warning(f"Running: {sproc}")
 
- 
+            result = fetch_sproc_data_json_V2(sproc)
 
+            results.append({
+                "StoredProcedure": sproc,
+                "Result": result
+            })
 
+            if not result.get("success"):
+
+                logging.error(
+                    f"Batch stopped. Failed procedure: {sproc}"
+                )
+
+                return func.HttpResponse(
+                    json.dumps({
+                        "success": False,
+                        "failed_procedure": sproc,
+                        "results": results
+                    }, default=str),
+                    status_code=500,
+                    mimetype="application/json"
+                )
+
+        logging.warning(
+            "Purchase Order Batch Process completed successfully"
+        )
 
         return func.HttpResponse(
-            f"completed sproc",
-            status_code=200
+            json.dumps({
+                "success": True,
+                "message": "All stored procedures completed",
+                "results": results
+            }, default=str),
+            status_code=200,
+            mimetype="application/json"
         )
 
     except Exception as e:
-        logging.exception("Upload failed")
-        return func.HttpResponse(
-            str(e),
-            status_code=500
-        )
 
+        logging.exception("Purchase Order Batch Process failed")
+
+        return func.HttpResponse(
+            json.dumps({
+                "success": False,
+                "error": str(e)
+            }),
+            status_code=500,
+            mimetype="application/json"
+        )
+    
 @app.route(route="retail_GeneratePrimaPOCSVFiles", auth_level=func.AuthLevel.FUNCTION)
 def retail_GeneratePrimaPOCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
     try:
