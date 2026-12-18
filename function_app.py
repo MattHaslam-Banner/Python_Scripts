@@ -5954,10 +5954,24 @@ def retail_GeneratePrimaPOCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
                 # M
                 csv_row[12] = "100"
                 # S
-                csv_row[18] = (
-                    row["CapacityPlannedDate"].strftime("%d/%m/%Y")
-                    if pd.notna(row["CapacityPlannedDate"])
-                    else ""
+                # S - Capacity Planned Date
+                raw_date = row["CapacityPlannedDate"]
+
+                if pd.notna(raw_date) and str(raw_date).strip():
+                    parsed_date = pd.to_datetime(
+                        raw_date,
+                        dayfirst=True,
+                        errors="raise"
+                    )
+
+                    csv_row[18] = parsed_date.strftime("%d/%m/%Y")
+                else:
+                    csv_row[18] = ""
+
+                logging.info(
+                    "CapacityPlannedDate sample: %s | Type: %s",
+                    df["CapacityPlannedDate"].iloc[0],
+                    type(df["CapacityPlannedDate"].iloc[0])
                 )
                 # W
                 csv_row[22] = row["ProductCode"]
