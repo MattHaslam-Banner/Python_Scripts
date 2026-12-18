@@ -5765,6 +5765,26 @@ def retail_gtmr_lookup(req: func.HttpRequest) -> func.HttpResponse:
         )
 
 
+@app.route(route="data_upload_custom_attribute", auth_level=func.AuthLevel.FUNCTION)
+def data_upload_custom_attribute(req: func.HttpRequest) -> func.HttpResponse:
+    logging.warning("triggered sproc")
+    try:
+
+
+        trigger_sproc("dbo.Retail_PO_RunBatchProcess")
+
+        return func.HttpResponse(
+            f"completed sproc",
+            status_code=200
+        )
+
+    except Exception as e:
+        logging.exception("Upload failed")
+        return func.HttpResponse(
+            str(e),
+            status_code=500
+        )
+
 @app.route(route="retail_GeneratePrimaPOCSVFiles", auth_level=func.AuthLevel.FUNCTION)
 def retail_GeneratePrimaPOCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
     try:
