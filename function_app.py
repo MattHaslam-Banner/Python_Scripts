@@ -5765,16 +5765,16 @@ def retail_gtmr_lookup(req: func.HttpRequest) -> func.HttpResponse:
         )
 
 
-@app.route(route="data_upload_custom_attribute", auth_level=func.AuthLevel.FUNCTION)
-def data_upload_custom_attribute(req: func.HttpRequest) -> func.HttpResponse:
+@app.route(route="Retail_trigger_POBatchProcess", auth_level=func.AuthLevel.FUNCTION)
+def Retail_trigger_POBatchProcess(req: func.HttpRequest) -> func.HttpResponse:
     logging.warning("triggered sproc")
     try:
 
 
-        trigger_sproc("dbo.Retail_PO_RunBatchProcess")
+        result = fetch_sproc_data_json("dbo.Retail_PO_RunBatchProcess")
 
         return func.HttpResponse(
-            f"completed sproc",
+            f"completed sproc {result}",
             status_code=200
         )
 
@@ -5789,7 +5789,7 @@ def data_upload_custom_attribute(req: func.HttpRequest) -> func.HttpResponse:
 def retail_GeneratePrimaPOCSVFiles(req: func.HttpRequest) -> func.HttpResponse:
     try:
 
-        trigger_sproc("dbo.Retail_PO_RunBatchProcess")
+       ## trigger_sproc("dbo.Retail_PO_RunBatchProcess")
 
         result = fetch_sproc_data_json(
             "dbo.Retail_PO_GetPendingPrimaUploads"
