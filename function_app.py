@@ -5771,10 +5771,24 @@ def Retail_trigger_POBatchProcess(req: func.HttpRequest) -> func.HttpResponse:
     try:
 
 
-        result = fetch_sproc_data_json("dbo.Retail_PO_RunBatchProcess")
+        result1 = fetch_sproc_data_json("dbo.Retail_PO_ValidateStaging")
+        logging.warning(f"result1: {result1}")
+        result2 = fetch_sproc_data_json("dbo.Retail_PO_UpdateRequestedForDateConv")
+        logging.warning(f"result2: {result2}")  
+        result3 = fetch_sproc_data_json("dbo.Retail_PO_GenerateReferences")
+        logging.warning(f"result3: {result3}")
+        result4 = fetch_sproc_data_json("dbo.Retail_PO_CalculateCapacityPlan_Batch")
+        logging.warning(f"result4: {result4}")
+        result5 = fetch_sproc_data_json("dbo.Retail_PO_GeneratePrimaUpload")
+        logging.warning(f"result5: {result5}")
+  
+
+ 
+
+
 
         return func.HttpResponse(
-            f"completed sproc {result}",
+            f"completed sproc",
             status_code=200
         )
 
